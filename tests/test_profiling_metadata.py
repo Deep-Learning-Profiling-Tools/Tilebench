@@ -177,8 +177,8 @@ def test_catalogue_generation_is_per_gpu_and_reads_one_named_log(metadata):
     gh200 = digest(metadata / "GH200" / "ncu_catalogue.json")
     ncu_catalogue.main(["--gpu", "B200", "mul2"])                                 # and the other way round
     assert digest(metadata / "GH200" / "ncu_catalogue.json") == gh200
-    for bad in (["mul2"], ["--gpu", "GH200", "--tile-language", "tilelang", "mul2"]):
-        with pytest.raises(SystemExit):                       # no GPU default; winners need triton and cutile
+    for bad in (["mul2"], ["--gpu", "GH200", "--tile-language", "nki", "mul2"]):
+        with pytest.raises(SystemExit):                       # no GPU default; winners need a profiled GPU backend
             ncu_catalogue.main(bad)
 
 

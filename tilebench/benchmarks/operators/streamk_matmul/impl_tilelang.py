@@ -5,7 +5,11 @@ import tilelang
 import tilelang.language as T
 from triton.testing import do_bench
 
-from tilebench.hardware import supports_tmem
+from tilebench.hardware import detect_arch, supports_tmem
+
+# TileLang has no tfloat32 GEMM on ROCm. On CDNA3 "float32" runs XF32, the TF32 counterpart, with
+# patches/tilelang-0.1.11-rocm-xf32-mfma.patch applied (the stock 0.1.11 cannot compile it).
+_FP32_GEMM_DTYPE = "float32" if detect_arch() == "cdna3" else T.tfloat32
 
 
 _DEFAULT_CONFIG = {
@@ -441,7 +445,7 @@ def run(a: torch.Tensor, b: torch.Tensor,
     M, K = a.shape
     _, N = b.shape
     NUM_SMS = torch.cuda.get_device_properties(torch.cuda.current_device()).multi_processor_count
-    dtype = T.tfloat32 if a.dtype == torch.float32 else str(a.dtype).removeprefix("torch.")
+    dtype = _FP32_GEMM_DTYPE if a.dtype == torch.float32 else str(a.dtype).removeprefix("torch.")
 
     out = torch.empty((M, N), device=a.device, dtype=a.dtype)
     if a.dtype == torch.float32:

@@ -3,6 +3,12 @@ import tilelang
 import tilelang.language as T
 from tilelang.autotuner import set_autotune_inputs
 
+from tilebench.hardware import detect_arch
+
+# TileLang has no tfloat32 GEMM on ROCm. On CDNA3 "float32" runs XF32, the TF32 counterpart, with
+# patches/tilelang-0.1.11-rocm-xf32-mfma.patch applied (the stock 0.1.11 cannot compile it).
+_FP32_GEMM_DTYPE = "float32" if detect_arch() == "cdna3" else T.tfloat32
+
 
 _DEFAULT_KV_CONFIG = {
     "BLOCK_M": 64,
@@ -246,7 +252,7 @@ def run(Q: torch.Tensor, K: torch.Tensor, V: torch.Tensor, eps: float = 1e-6,
     M, D = Q.shape
     S = torch.empty((D, D), device=Q.device, dtype=torch.float32)
     O = torch.empty((M, D), device=Q.device, dtype=torch.float32)
-    mma_dtype = T.tfloat32
+    mma_dtype = _FP32_GEMM_DTYPE
 
     PhiQ, PhiK = _launch_phi(Q, K)
 

@@ -266,7 +266,17 @@ def test_a_triton_only_catalogue_is_accepted(mi300x):
     assert "fp8_e4m3fn" in cat["matmul_fp32_fp16_fp8"]["dtypes"]
     assert "fp8_e4m3fn" not in cat["matmul_fp32_fp16_fp8"]["autotune_winner_per_dtype"]
     with pytest.raises(SystemExit):                          # still needs a profiled backend
-        ncu_catalogue.main(["--gpu", "MI300X", "--tile-language", "tilelang", "mul2"])
+        ncu_catalogue.main(["--gpu", "MI300X", "--tile-language", "nki", "mul2"])
+
+
+def test_the_driver_selects_the_winners_of_one_backend(mi300x):
+    driver = load_tool("rocprof_compute_driver")
+    cat = [{"op": "mul2", "dtypes": ["fp16"], "default_params_per_dtype": {"fp16": {"n": 4}},
+            "autotune_winner_per_dtype": {"fp16": {"triton": None, "tilelang": {"BLOCK_SIZE": 512}}}}]
+    pairs, excluded = driver.valid_pairs(cat, set(), set(), "tilelang")
+    assert pairs == [("mul2", "fp16", {"n": 4}, {"BLOCK_SIZE": 512})] and not excluded
+    pairs, excluded = driver.valid_pairs(cat, set(), set())
+    assert not pairs and excluded[0]["backend"] == "triton"
 
 
 def test_the_probe_probes_only_the_selected_backends_and_skips_unsupported_dtypes(mi300x, monkeypatch):
@@ -333,7 +343,7 @@ def test_the_uploader_sends_only_validated_pairs_as_whole_directories(mi300x, tm
     assert len(refused) == 2
     plan = up.upload_plan("MI300X", "AMD_MI300X", pairs)
     assert plan["path_in_repo"] == "AMD_MI300X" and plan["folder_path"] == str(root)
-    assert plan["allow_patterns"] == ["mul2/triton_fp16/*", "sweep_log.json", "coverage.json"]
+    assert plan["allow_patterns"] == ["mul2/triton_fp16/*", "sweep_log.json", "coverage.json", "coverage_tilelang.json"]
     assert not any(p.startswith(("NVIDIA", "Neuron")) for p in plan["allow_patterns"])
     files = up.local_files("MI300X", pairs)                  # every file, any extension
     assert "mul2/triton_fp16/workload/perfmon" not in files

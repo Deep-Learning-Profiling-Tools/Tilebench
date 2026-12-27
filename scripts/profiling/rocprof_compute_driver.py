@@ -65,7 +65,7 @@ from tilebench.profiling import rocprof_compute as rc  # noqa: E402
 
 # The process rocprof-compute profiles: a sibling script, located from this file.
 HARNESS = Path(__file__).resolve().with_name("rocprof_compute_harness.py")
-BACKEND = "triton"
+BACKENDS = ("triton", "tilelang")
 
 
 def _now() -> str:
@@ -115,7 +115,7 @@ class Profiler:
         return info
 
 
-def valid_pairs(catalogue: list, ops: set, dtypes: set) -> tuple[list, list]:
+def valid_pairs(catalogue: list, ops: set, dtypes: set, backend: str = "triton") -> tuple[list, list]:
     """(valid pairs to profile, excluded pairs with the reason)."""
     pairs, excluded = [], []
     for c in catalogue:
@@ -124,9 +124,9 @@ def valid_pairs(catalogue: list, ops: set, dtypes: set) -> tuple[list, list]:
         for dt in c["dtypes"]:
             if dtypes and dt not in dtypes:
                 continue
-            winner = (c["autotune_winner_per_dtype"].get(dt) or {}).get(BACKEND)
+            winner = (c["autotune_winner_per_dtype"].get(dt) or {}).get(backend)
             if winner is None:
-                excluded.append({"op": c["op"], "dtype": dt, "backend": BACKEND,
+                excluded.append({"op": c["op"], "dtype": dt, "backend": backend,
                                  "reason": "no autotune winner on this GPU (the autotune run "
                                            "has no result for this dtype, e.g. UNSUPPORTED_DTYPE)"})
                 continue
@@ -134,9 +134,9 @@ def valid_pairs(catalogue: list, ops: set, dtypes: set) -> tuple[list, list]:
     return pairs, excluded
 
 
-def harness_env(base: dict, op: str, dtype: str, params: dict, cfg: dict, mode: str) -> dict:
+def harness_env(base: dict, op: str, backend: str, dtype: str, params: dict, cfg: dict, mode: str) -> dict:
     env = dict(base)
-    env.update({"PROF_OP": op, "PROF_BACKEND": BACKEND, "PROF_DTYPE": dtype,
+    env.update({"PROF_OP": op, "PROF_BACKEND": backend, "PROF_DTYPE": dtype,
                 "PROF_PARAMS_JSON": json.dumps(params), "PROF_CFG_JSON": json.dumps(cfg),
                 "PROF_MODE": mode, "PYTHONPATH": str(REPO_ROOT)})
     return env
@@ -164,14 +164,14 @@ def analyze(prof: Profiler, workload: Path, analysis: Path, stem: str, tag: str,
     return out
 
 
-def profile_pair(prof: Profiler, gpu: str, op: str, dtype: str, params: dict, cfg: dict,
+def profile_pair(prof: Profiler, gpu: str, op: str, backend: str, dtype: str, params: dict, cfg: dict,
                  expected: list[str], pc: dict | None, scratch: Path) -> dict:
-    pair = rocprof_compute_pair_dir(gpu, op, BACKEND, dtype)
+    pair = rocprof_compute_pair_dir(gpu, op, backend, dtype)
     shutil.rmtree(pair, ignore_errors=True)        # a fresh artifact, never a mix of attempts
     (pair / "logs").mkdir(parents=True)
     analysis = pair / "analysis"
     analysis.mkdir()
-    entry = {"op": op, "dtype": dtype, "backend": BACKEND, "params": params, "winner": cfg,
+    entry = {"op": op, "dtype": dtype, "backend": backend, "params": params, "winner": cfg,
              "expected_count": len(expected), "expected_names": expected,
              "workload": str(pair / "workload"), "started": _now()}
     regex = rc.kernel_filter_regex(expected)
@@ -182,7 +182,7 @@ def profile_pair(prof: Profiler, gpu: str, op: str, dtype: str, params: dict, cf
     with open(pair / "logs" / "prime.log", "w") as fh:
         try:
             r = subprocess.run([sys.executable, str(HARNESS)], cwd=str(REPO_ROOT),
-                               env=harness_env(prof.env, op, dtype, params, cfg, "prime"),
+                               env=harness_env(prof.env, op, backend, dtype, params, cfg, "prime"),
                                stdout=fh, stderr=subprocess.STDOUT, timeout=prof.timeout_s)
             prime_rc = r.returncode
         except subprocess.TimeoutExpired:
@@ -190,7 +190,7 @@ def profile_pair(prof: Profiler, gpu: str, op: str, dtype: str, params: dict, cf
     if prime_rc != 0:
         return {**entry, "ok": False, "error": f"prime run failed (rc={prime_rc}), see logs/prime.log"}
 
-    env = harness_env(prof.env, op, dtype, params, cfg, "profile")
+    env = harness_env(prof.env, op, backend, dtype, params, cfg, "profile")
     workload_cmd = ["--", sys.executable, str(HARNESS)]
 
     # 2. full counter profile (rocprof-compute defaults: every block, roofline)
@@ -227,7 +227,7 @@ def profile_pair(prof: Profiler, gpu: str, op: str, dtype: str, params: dict, cf
 
     # 5. analysis of the stored workloads (re-analysis without re-profiling)
     if not problems:
-        stem = f"{op}__{BACKEND}_{dtype}"
+        stem = f"{op}__{backend}_{dtype}"
         a = analyze(prof, pair / "workload", analysis, stem, "workload", scratch)
         entry["analysis"] = {"workload": a}
         if a["report_rc"] != 0 or a["csv_rc"] != 0 or not a["csv_files"]:
@@ -269,6 +269,8 @@ def main() -> None:
     ap.add_argument("--gpu", type=hardware_label, required=True, metavar="LABEL",
                     help="Hardware label (e.g. MI300X): reads outputs/profiling/<gpu>/, "
                          "writes outputs/rocprof_compute/<gpu>/")
+    ap.add_argument("--backend", default="triton", choices=BACKENDS,
+                    help="Backend whose autotune winners are profiled (default: triton)")
     ap.add_argument("--ops", default="", help="Comma-separated operators (default: all)")
     ap.add_argument("--dtypes", default="", help="Comma-separated dtypes (default: all)")
     ap.add_argument("--rocprof-compute", default=shutil.which("rocprof-compute"),
@@ -297,7 +299,7 @@ def main() -> None:
 
     ops = {o.strip() for o in args.ops.split(",") if o.strip()}
     dtypes = {d.strip() for d in args.dtypes.split(",") if d.strip()}
-    pairs, excluded = valid_pairs(catalogue, ops, dtypes)
+    pairs, excluded = valid_pairs(catalogue, ops, dtypes, args.backend)
     pc = None if args.no_pc_sampling else {"method": args.pc_sampling_method,
                                            "interval": args.pc_sampling_interval}
 
@@ -316,7 +318,7 @@ def main() -> None:
     scratch = Path(tempfile.mkdtemp(prefix="rocprof_compute_analyze_"))
     try:
         for i, (op, dt, params, cfg) in enumerate(pairs, 1):
-            key = (op, dt, BACKEND)
+            key = (op, dt, args.backend)
             row = manifest.get(key) or {}
             expected = row.get("names") or []
             prev = log.get(key)
@@ -325,15 +327,15 @@ def main() -> None:
                 print(f"[{i}/{len(pairs)}] {op}/{dt}: ok (validated, skipped)", flush=True)
                 continue
             if row.get("count") is None or row.get("count") != len(expected) or not expected:
-                entry = {"op": op, "dtype": dt, "backend": BACKEND, "ok": False,
+                entry = {"op": op, "dtype": dt, "backend": args.backend, "ok": False,
                          "error": f"no usable kernel manifest row: {row or 'missing'}"}
             elif row.get("first_call_identical") is not True:
-                entry = {"op": op, "dtype": dt, "backend": BACKEND, "ok": False,
+                entry = {"op": op, "dtype": dt, "backend": args.backend, "ok": False,
                          "error": "first call launches a different compute sequence: the "
                                   "single-call harness cannot capture the manifest sequence"}
             else:
                 print(f"[{i}/{len(pairs)}] {op}/{dt}: profiling {len(expected)} launches", flush=True)
-                entry = profile_pair(prof, args.gpu, op, dt, params, cfg, expected, pc, scratch)
+                entry = profile_pair(prof, args.gpu, op, args.backend, dt, params, cfg, expected, pc, scratch)
             entry.update({"profiler": version, "gpu": args.gpu})
             if prev and not prev.get("ok") and prev.get("error"):
                 entry["previous_errors"] = (prev.get("previous_errors") or []) + [prev["error"]]
@@ -347,18 +349,20 @@ def main() -> None:
         shutil.rmtree(scratch, ignore_errors=True)
 
     # Coverage of the full valid set (independent of --ops/--dtypes filters).
-    all_pairs, all_excluded = valid_pairs(catalogue, set(), set())
-    expected_keys = [(op, dt, BACKEND) for op, dt, _, _ in all_pairs]
+    all_pairs, all_excluded = valid_pairs(catalogue, set(), set(), args.backend)
+    expected_keys = [(op, dt, args.backend) for op, dt, _, _ in all_pairs]
     ok_keys = [k for k in expected_keys if log.get(k, {}).get("ok")]
     failed = [{"op": k[0], "dtype": k[1], "error": log[k].get("error")}
               for k in expected_keys if k in log and not log[k].get("ok")]
     missing = [{"op": k[0], "dtype": k[1]} for k in expected_keys if k not in log]
-    coverage = {"gpu": args.gpu, "backend": BACKEND, "profiler": version,
+    coverage = {"gpu": args.gpu, "backend": args.backend, "profiler": version,
                 "expected_valid_pairs": len(expected_keys), "successful_pairs": len(ok_keys),
                 "complete": len(ok_keys) == len(expected_keys),
                 "failed": failed, "missing": missing, "excluded": all_excluded,
                 "written": _now()}
-    _write_json(out_dir / "coverage.json", coverage)
+    # One record per backend: a TileLang sweep never replaces the Triton coverage.
+    name = "coverage.json" if args.backend == "triton" else f"coverage_{args.backend}.json"
+    _write_json(out_dir / name, coverage)
     print(f"\n=== coverage: {len(ok_keys)}/{len(expected_keys)} valid pairs ok, "
           f"{len(failed)} failed, {len(missing)} not yet profiled, "
           f"{len(all_excluded)} excluded === complete={coverage['complete']}", flush=True)

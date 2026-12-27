@@ -1,0 +1,160 @@
+--- a/tilelang/rocm/intrinsics/mfma_layout.py
++++ b/tilelang/rocm/intrinsics/mfma_layout.py
+@@ -26,6 +26,30 @@
+     return i, j
+
+
++def thread_id_shared_access_64x2_to_16x8_layout_A(thread_id, local_id):
++    i = thread_id % 16
++    j = (thread_id // 16) * 2 + local_id
++    return i, j
++
++
++def shared_16x8_to_local_64x2_layout_A(i, j):
++    thread_id = i + 16 * (j // 2)
++    local = j % 2
++    return thread_id, local
++
++
++def thread_id_shared_access_64x2_to_8x16_layout_B(thread_id, local_id):
++    i = local_id + (thread_id // 16) * 2
++    j = thread_id % 16
++    return i, j
++
++
++def shared_8x16_to_local_64x2_layout_B(i, j):
++    thread_id = j + (i // 2) * 16
++    local = i % 2
++    return thread_id, local
++
++
+ def shared_16x16_to_local_64x4_layout_C(i, j):
+     thread_id = j + (i // 4) * 16
+     local = i % 4
+--- a/tilelang/rocm/intrinsics/mfma_macro_generator.py
++++ b/tilelang/rocm/intrinsics/mfma_macro_generator.py
+@@ -12,12 +12,14 @@
+ from collections.abc import Callable
+ import warnings
+
+-from tilelang.utils.target import target_is_gfx950, determine_target
++from tilelang.utils.target import target_get_mcpu, target_is_gfx950, determine_target
+ from tilelang.utils import is_fragment
+ from tilelang.language.utils import get_buffer_region_from_load
+ from .mfma_layout import (
+     shared_16x4_to_local_64x1_layout_A,
+     shared_4x16_to_local_64x1_layout_B,
++    shared_16x8_to_local_64x2_layout_A,
++    shared_8x16_to_local_64x2_layout_B,
+     shared_16x16_to_local_64x4_layout_A,
+     shared_16x16_to_local_64x4_layout_B,
+     shared_16x32_to_local_64x8_layout_A,
+@@ -28,6 +30,8 @@
+     shared_32x32_to_local_64x16_layout_B,
+     thread_id_shared_access_64x1_to_16x4_layout_A,
+     thread_id_shared_access_64x1_to_4x16_layout_B,
++    thread_id_shared_access_64x2_to_16x8_layout_A,
++    thread_id_shared_access_64x2_to_8x16_layout_B,
+     thread_id_shared_access_64x4_to_16x16_layout_A,
+     thread_id_shared_access_64x4_to_16x16_layout_B,
+     thread_id_shared_access_64x8_to_16x32_layout_A,
+@@ -142,7 +146,8 @@
+             a_dtype = DataType(a_dtype)
+
+         if a_dtype.bits == 32:
+-            self.k_dim = 4
++            # gfx942: XF32 (the TF32 counterpart), v_mfma_f32_16x16x8_xf32
++            self.k_dim = 8 if a_dtype == DataType("float32") and target_get_mcpu(self.target) == "gfx942" else 4
+         elif a_dtype.bits == 16:
+             self.k_dim = 16
+         elif a_dtype.bits == 8:
+@@ -185,6 +190,9 @@
+             self.mfma_suffix = f"{out_dtype_abbrv}_{M_DIM}x{N_DIM}x{k_dim}_fp8_fp8"
+         elif in_dtype_abbrv == "bf8":
+             self.mfma_suffix = f"{out_dtype_abbrv}_{M_DIM}x{N_DIM}x{k_dim}_bf8_bf8"
++        elif in_dtype_abbrv == "f32" and k_dim == 8:
++            # wrapper in tl_templates/hip/gemm.h around __builtin_amdgcn_mfma_f32_16x16x8_xf32
++            self.mfma_suffix = "f32_16x16x8_xf32_tl"
+         elif in_dtype_abbrv == "i8":
+             self.mfma_suffix = f"{out_dtype_abbrv}_{M_DIM}x{N_DIM}x{k_dim}_i8"
+         elif in_dtype_abbrv == "bf16":
+@@ -252,6 +260,16 @@
+                 reverse_index_map = (
+                     thread_id_shared_access_64x1_to_16x4_layout_A if transposed else thread_id_shared_access_64x1_to_4x16_layout_B
+                 )
++        elif k_dim == 8:
++            index_map = shared_8x16_to_local_64x2_layout_B if transposed else shared_16x8_to_local_64x2_layout_A
++            reverse_index_map = (
++                thread_id_shared_access_64x2_to_8x16_layout_B if transposed else thread_id_shared_access_64x2_to_16x8_layout_A
++            )
++            if is_b:
++                index_map = shared_16x8_to_local_64x2_layout_A if transposed else shared_8x16_to_local_64x2_layout_B
++                reverse_index_map = (
++                    thread_id_shared_access_64x2_to_16x8_layout_A if transposed else thread_id_shared_access_64x2_to_8x16_layout_B
++                )
+         elif k_dim == 16:
+             index_map = shared_16x16_to_local_64x4_layout_B if transposed else shared_16x16_to_local_64x4_layout_A
+             reverse_index_map = (
+@@ -286,7 +304,7 @@
+                     thread_id_shared_access_64x16_to_16x64_layout_A if transposed else thread_id_shared_access_64x16_to_16x64_layout_B
+                 )
+         else:
+-            raise ValueError("k_dim must be 4 or 16 or 32 or 64 currently")
++            raise ValueError("k_dim must be 4 or 8 or 16 or 32 or 64 currently")
+
+         return index_map, reverse_index_map
+
+@@ -475,9 +493,12 @@
+         k_pack = self.k_pack
+         mfma_suffix = self.mfma_suffix
+         a_dtype, b_dtype, out_dtype = self.a_dtype, self.b_dtype, self.accum_dtype
+-        compute_a_dtype = a_dtype if local_size_a == 1 else f"{a_dtype}x{local_size_a}"
+-        compute_b_dtype = b_dtype if local_size_b == 1 else f"{b_dtype}x{local_size_b}"
+-        compute_out_dtype = out_dtype if local_size_out == 1 else f"{out_dtype}x{local_size_out}"
++        compute_a_dtype = str(a_dtype) if local_size_a == 1 else f"{a_dtype}x{local_size_a}"
++        compute_b_dtype = str(b_dtype) if local_size_b == 1 else f"{b_dtype}x{local_size_b}"
++        compute_out_dtype = str(out_dtype) if local_size_out == 1 else f"{out_dtype}x{local_size_out}"
++        if mfma_suffix.endswith("_xf32_tl"):
++            # the C++ codegen has no name for a 2 x float32 operand: use its 8-byte vector type, the wrapper casts it back
++            compute_a_dtype = compute_b_dtype = "float16x4"
+
+         a_is_fragment = is_fragment(A_local_buf)
+         b_is_fragment = is_fragment(B_local_buf)
+@@ -610,6 +631,9 @@
+         elif k_dim == 4:
+             transform_func_sr_a = shared_16x4_to_local_64x1_layout_A
+             transform_func_sr_b = shared_16x4_to_local_64x1_layout_A
++        elif k_dim == 8:
++            transform_func_sr_a = shared_16x8_to_local_64x2_layout_A
++            transform_func_sr_b = shared_16x8_to_local_64x2_layout_A
+         elif k_dim == 16:
+             transform_func_sr_a = shared_16x16_to_local_64x4_layout_A
+             transform_func_sr_b = shared_16x16_to_local_64x4_layout_A
+@@ -620,7 +644,7 @@
+             transform_func_sr_a = shared_16x64_to_local_64x16_layout_A
+             transform_func_sr_b = shared_16x64_to_local_64x16_layout_A
+         else:
+-            raise ValueError("k_dim must be 4 or 16 or 32 or 64 currently")
++            raise ValueError("k_dim must be 4 or 8 or 16 or 32 or 64 currently")
+
+         is_sr_conditions = [False]
+         is_sr_conditions.append(matrix_is_a and not transposed)
+--- a/tilelang/src/tl_templates/hip/gemm.h
++++ b/tilelang/src/tl_templates/hip/gemm.h
+@@ -3,6 +3,16 @@
+ #include "common.h"
+ #include <type_traits>
+
++#if defined(__gfx942__)
++// XF32 (TF32 counterpart) MFMA of CDNA3. The operands arrive as 8-byte vectors
++// because the code generator has no type name for 2 x float32.
++static TL_DEVICE float32x4 __builtin_amdgcn_mfma_f32_16x16x8_xf32_tl(
++    float16x4 a, float16x4 b, float32x4 c, int, int, int) {
++  typedef float v2f32 __attribute__((__vector_size__(2 * sizeof(float))));
++  return __builtin_amdgcn_mfma_f32_16x16x8_xf32((v2f32)a, (v2f32)b, c, 0, 0, 0);
++}
++#endif
++
+ namespace tl {
+
+ // Trait to determine the MFMA instruction to use based on data type

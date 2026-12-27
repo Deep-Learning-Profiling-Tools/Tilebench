@@ -1,9 +1,13 @@
-import torch 
-import tilelang 
+import torch
+import tilelang
 import tilelang.language as T
 from tilelang.autotuner import set_autotune_inputs
 
-from tilebench.hardware import supports_tmem
+from tilebench.hardware import detect_arch, supports_tmem
+
+# TileLang has no tfloat32 GEMM on ROCm. On CDNA3 "float32" runs XF32, the TF32 counterpart, with
+# patches/tilelang-0.1.11-rocm-xf32-mfma.patch applied (the stock 0.1.11 cannot compile it).
+_FP32_GEMM_DTYPE = "float32" if detect_arch() == "cdna3" else T.tfloat32
 
 _DEFAULT_CONFIGS = {
     torch.float32: {
@@ -72,7 +76,7 @@ if supports_tmem():
         a, b, c, dtype,
         BLOCK_SIZE_M: int = 128,
         BLOCK_SIZE_N: int = 128,
-        BLOCK_SIZE_K: int = 32, 
+        BLOCK_SIZE_K: int = 32,
         GROUP_SIZE_M: int = 8,
         threads: int = 256,
         num_stages: int = 3,
@@ -83,7 +87,7 @@ if supports_tmem():
         b: T.Tensor((K, N), dtype)
         c: T.Tensor((M, N), dtype)
 
-        with T.Kernel(T.ceildiv(M, BLOCK_SIZE_M), 
+        with T.Kernel(T.ceildiv(M, BLOCK_SIZE_M),
                       T.ceildiv(N, BLOCK_SIZE_N), threads=threads) as (pid_m, pid_n):
             T.use_swizzle(panel_size=GROUP_SIZE_M, enable = True)
             start_m = pid_m * BLOCK_SIZE_M
@@ -158,7 +162,7 @@ def run(a: torch.Tensor, b: torch.Tensor, block_size: int = None,
     M, _ = a.shape
     _, N = b.shape
     c = torch.empty((M, N), device=a.device, dtype=a.dtype)
-    dtype = T.tfloat32 if a.dtype == torch.float32 else str(a.dtype).removeprefix("torch.")
+    dtype = _FP32_GEMM_DTYPE if a.dtype == torch.float32 else str(a.dtype).removeprefix("torch.")
 
     if autotune:
         with set_autotune_inputs(a, b, c):

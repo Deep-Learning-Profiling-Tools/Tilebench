@@ -3,11 +3,23 @@ import tilelang
 import tilelang.language as T
 from tilelang.autotuner import set_autotune_inputs
 
-from tilebench.hardware import supports_tmem
+from tilebench.hardware import detect_arch, supports_tmem
 
 
 _DEFAULT_CONFIG = {"BLOCK_M": 128, "BLOCK_N": 64, "threads": 256}
+# The default needs 86016 B of LDS; gfx942 has 65536 B per work-group. This
+# candidate needs 61440 B.
+_CDNA3_DEFAULT_CONFIG = {**_DEFAULT_CONFIG, "BLOCK_N": 32}
+_BUILTIN_DEFAULT_CONFIG = _DEFAULT_CONFIG
 _last_autotune_config: dict = {}
+
+
+def _default_config() -> dict:
+    """Fixed config of the non-autotuned path. The CDNA3 fallback only replaces
+    the builtin default, never a winner replayed by a profiler harness."""
+    if _DEFAULT_CONFIG is _BUILTIN_DEFAULT_CONFIG and detect_arch() == "cdna3":
+        return _CDNA3_DEFAULT_CONFIG
+    return _DEFAULT_CONFIG
 
 
 def flash_attention_configs():
@@ -265,7 +277,7 @@ def run(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, causal: bool = True,
         kernel(q, k, v, o)
     else:
         _last_autotune_config.clear()
-        cfg = _DEFAULT_CONFIG
+        cfg = _default_config()
         kernel = flash_attention_kernel(
             batch,
             heads,
