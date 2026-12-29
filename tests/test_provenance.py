@@ -127,7 +127,8 @@ def test_no_git_binary_is_recorded_not_raised(tmp_path, monkeypatch):
 def test_software_versions():
     import torch
     sw = provenance.software_state()
-    assert set(sw) == {"python", "torch", "torch_cuda", "torch_hip", "triton", "tilelang", "cuda_tile"}
+    assert set(sw) == {"python", "torch", "torch_cuda", "torch_hip", "triton", "tilelang", "tilelang_patches",
+                       "cuda_tile"}
     assert sw["python"] == ".".join(map(str, sys.version_info[:3]))
     assert sw["torch"] == torch.__version__
     assert sw["torch_cuda"] == torch.version.cuda and sw["torch_hip"] == torch.version.hip
@@ -154,6 +155,20 @@ def test_backends_that_are_not_installed_are_none(monkeypatch):
     monkeypatch.setattr(provenance, "_distribution_version", lambda name: None)
     sw = provenance.software_state()
     assert sw["triton"] is None and sw["tilelang"] is None and sw["cuda_tile"] is None
+
+
+@pytest.mark.parametrize("installed, applied", [("a\nNEW\nMORE\nc\n", True), ("a\nold\nc\n", False),
+                                                ("a\nother\nc\n", None)])
+def test_tilelang_patch_state_is_read_from_the_installed_files(tmp_path, monkeypatch, installed, applied):
+    monkeypatch.setattr(provenance, "_module_version", lambda module: "0.1.11")
+    (tmp_path / "patches").mkdir(); (tmp_path / "site/tilelang").mkdir(parents=True)
+    (tmp_path / "patches/tilelang-0.1.11-x.patch").write_text(
+        "--- a/tilelang/m.py\n+++ b/tilelang/m.py\n@@ -1,3 +1,4 @@\n a\n-old\n+NEW\n+MORE\n c\n")
+    (tmp_path / "patches/tilelang-0.1.12-y.patch").write_text("")       # another version: not listed
+    (tmp_path / "site/tilelang/m.py").write_text(installed)
+    state, = provenance.tilelang_patches(tmp_path / "patches", tmp_path / "site")
+    assert state["patch"] == "tilelang-0.1.11-x.patch" and state["applied"] is applied
+    assert set(state["installed_files_sha256"]) == {"tilelang/m.py"}
 
 
 def test_device_block_keeps_the_label_and_the_detected_device_apart(monkeypatch):

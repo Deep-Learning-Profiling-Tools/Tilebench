@@ -24,8 +24,11 @@ requested).
 
 from __future__ import annotations
 
+import hashlib
 import importlib.metadata
+import importlib.util
 import platform
+import re
 import socket
 import subprocess
 import sys
@@ -95,6 +98,65 @@ def _module_version(module: str) -> str | None:
     return None
 
 
+#: Patches of an installed distribution kept in the repository: patches/tilelang-*.patch
+#: (applied in site-packages with `patch -p1`).
+PATCH_DIR = PACKAGE_ROOT.parent / "patches"
+
+
+def _patch_hunks(text: str) -> dict[str, list[tuple[str, str]]]:
+    """{target path (after -p1): [(old block, new block), ...]} of a unified diff."""
+    files: dict[str, list[tuple[str, str]]] = {}
+    target, lines, i = None, text.splitlines(), 0
+    while i < len(lines):
+        header = re.match(r"@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@", lines[i])
+        if lines[i].startswith("+++ "):
+            target = lines[i][4:].split("\t")[0].split("/", 1)[1]
+        elif header and target:
+            n_old, n_new = (int(g) if g is not None else 1 for g in header.groups())
+            old, new = [], []
+            while len(old) < n_old or len(new) < n_new:
+                i += 1
+                mark, body = lines[i][:1], lines[i][1:]
+                if mark in ("-", " ", ""):
+                    old.append(body)
+                if mark in ("+", " ", ""):
+                    new.append(body)
+            files.setdefault(target, []).append(("\n".join(old), "\n".join(new)))
+        i += 1
+    return files
+
+
+def tilelang_patches(patch_dir: Path = PATCH_DIR, site_packages: Path | None = None) -> list[dict] | None:
+    """The repository's TileLang patches and whether the installed package contains them.
+
+    `applied` is read from the installed files, not assumed: True when the new side of every hunk is
+    present, False when every old side is, None for anything else (partially applied, other version).
+    None when TileLang is not installed; [] when the repository has no patch for the installed version."""
+    try:
+        if site_packages is None:
+            spec = importlib.util.find_spec("tilelang")
+            if spec is None or not spec.origin:
+                return None
+            site_packages = Path(spec.origin).resolve().parents[1]
+        version, out = _module_version("tilelang"), []
+        for patch in sorted(Path(patch_dir).glob(f"tilelang-{version}-*.patch")):
+            raw = patch.read_bytes()
+            new_side, old_side, files = [], [], {}
+            for target, hunks in _patch_hunks(raw.decode()).items():
+                path = Path(site_packages) / target
+                data = path.read_bytes() if path.exists() else b""
+                text = "\n".join(data.decode().splitlines())
+                files[target] = hashlib.sha256(data).hexdigest()
+                new_side += [new in text for _, new in hunks]
+                old_side += [old in text for old, _ in hunks]
+            applied = True if new_side and all(new_side) else False if old_side and all(old_side) else None
+            out.append({"patch": patch.name, "patch_sha256": hashlib.sha256(raw).hexdigest(),
+                        "applied": applied, "installed_files_sha256": files})
+        return out
+    except Exception as e:
+        return [{"patch": None, "applied": None, "error": f"{type(e).__name__}: {e}"}]
+
+
 def software_state() -> dict:
     state = {"python": platform.python_version(), "torch": None, "torch_cuda": None,
              "torch_hip": None}
@@ -106,6 +168,7 @@ def software_state() -> dict:
         pass
     state["triton"] = _module_version("triton")
     state["tilelang"] = _module_version("tilelang")
+    state["tilelang_patches"] = tilelang_patches()
     # cuda.tile is a namespace package shared with other cuda-* distributions,
     # so it is looked up by distribution name.
     state["cuda_tile"] = _distribution_version("cuda-tile")
