@@ -79,15 +79,21 @@
  },
  "claude_route": {
   "auth": "bearer (AMSC_TOKEN)",
+  "backend": "vertex_ai/claude-opus-5-5, location global; responses echo the model as claude-opus-5-5@google",
   "base_url": "https://mag.genesis.americansciencecloud.org",
+  "checked_2026-12-29": {
+   "prompt_caching": "the gateway injects cache_control on the system and last message: usage reports the prompt as cache write / read tokens (priced by api_pricing.yaml); the prompt text is unchanged",
+   "prompt_integrity": "2d_conv fp16 initial prompt: 29218 input tokens billed = 29218 by Anthropic's own count_tokens, i.e. the gateway's optional prompt compression (model info: amsc_default_compression) is not applied",
+   "settings": "max_tokens 128000 accepted (the gateway's cap for the model is 128000; a request for 300 stopped at 300); effort reaches Vertex (an invalid value is rejected there with the allowed list)"
+  },
   "custom_headers": {
-   "X-AmSC-MAG-Provider": "amazon"
+   "X-AmSC-MAG-Provider": "google"
   },
   "limits": {
    "concurrent_requests": 20,
    "requests_per_minute": 120
   },
-  "set_by": "study owner, task instruction 2026-12-29; set only in the environment of the LLM commands"
+  "set_by": "study owner, 2026-12-29: AmSC gateway; provider google instead of amazon (the project holds no amazon allocation, HTTP 403 amsc_provider_alloc_required); set only in the environment of the LLM commands"
  },
  "compliance_review": {
   "adjudicator": "claude-code",

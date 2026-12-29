@@ -15,7 +15,7 @@ def gateway(monkeypatch):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setenv("AMSC_TOKEN", TOKEN)
     monkeypatch.setenv("ANTHROPIC_BASE_URL", BASE)
-    monkeypatch.setenv("ANTHROPIC_CUSTOM_HEADERS", "X-AmSC-MAG-Provider: amazon\nX-Other: private")
+    monkeypatch.setenv("ANTHROPIC_CUSTOM_HEADERS", "X-AmSC-MAG-Provider: google\nX-Other: private")
 
 
 def test_the_client_sends_a_bearer_token_and_the_custom_headers(gateway):
@@ -23,13 +23,13 @@ def test_the_client_sends_a_bearer_token_and_the_custom_headers(gateway):
     assert str(p._client.base_url).rstrip("/") == BASE and p._client.api_key is None
     h = {k.lower(): v for k, v in {**p._client.auth_headers, **p._client._custom_headers}.items()}
     assert h["authorization"] == f"Bearer {TOKEN}" and "x-api-key" not in h
-    assert h["x-amsc-mag-provider"] == "amazon"
+    assert h["x-amsc-mag-provider"] == "google"
 
 
 def test_the_route_record_has_no_credential(gateway):
     r = am.route("AMSC_TOKEN")
     assert r["base_url"] == BASE and r["gateway"] is True and r["api_key_env"] == "AMSC_TOKEN"
-    assert r["custom_headers"] == {"X-AmSC-MAG-Provider": "amazon", "X-Other": "<set>"}
+    assert r["custom_headers"] == {"X-AmSC-MAG-Provider": "google", "X-Other": "<set>"}
     assert TOKEN not in json.dumps(r)
 
 

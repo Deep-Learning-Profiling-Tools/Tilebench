@@ -44,9 +44,19 @@ SHARED_MANIFEST_DELTA = {
     "note": ("every other entry is unchanged; tests/llm_v2/test_frozen_rev4.py checks the B200 freeze with exactly these entries "
              "reverted. skill_transfer.tilelang stays [B200, GH200]: this track is Base only."),
 }
-CLAUDE_ROUTE = {"base_url": "https://mag.genesis.americansciencecloud.org", "auth": "bearer (AMSC_TOKEN)",
-                "custom_headers": {"X-AmSC-MAG-Provider": "amazon"}, "limits": {"concurrent_requests": 20, "requests_per_minute": 120},
-                "set_by": "study owner, task instruction 2026-12-29; set only in the environment of the LLM commands"}
+CLAUDE_ROUTE = {
+    "base_url": "https://mag.genesis.americansciencecloud.org", "auth": "bearer (AMSC_TOKEN)",
+    "custom_headers": {"X-AmSC-MAG-Provider": "google"}, "limits": {"concurrent_requests": 20, "requests_per_minute": 120},
+    "set_by": "study owner, 2026-12-29: AmSC gateway; provider google instead of amazon (the project holds no amazon allocation, "
+              "HTTP 403 amsc_provider_alloc_required); set only in the environment of the LLM commands",
+    "backend": "vertex_ai/claude-opus-5-5, location global; responses echo the model as claude-opus-5-5@google",
+    "checked_2026-12-29": {
+        "settings": "max_tokens 128000 accepted (the gateway's cap for the model is 128000; a request for 300 stopped at 300); effort reaches "
+                    "Vertex (an invalid value is rejected there with the allowed list)",
+        "prompt_integrity": "2d_conv fp16 initial prompt: 29218 input tokens billed = 29218 by Anthropic's own count_tokens, i.e. the "
+                            "gateway's optional prompt compression (model info: amsc_default_compression) is not applied",
+        "prompt_caching": "the gateway injects cache_control on the system and last message: usage reports the prompt as cache write / read "
+                          "tokens (priced by api_pricing.yaml); the prompt text is unchanged"}}
 OPEN = [{"id": "L1", "decision": "start the formal campaign (450 generation rounds; Claude through AmSC, GPT direct)",
          "blocks": "owner sign-off before `schedule --run-type formal`"}]
 
