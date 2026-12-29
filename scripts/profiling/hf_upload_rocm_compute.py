@@ -51,7 +51,7 @@ from tilebench.profiling import rocprof_compute as rc  # noqa: E402
 
 REPO_ID = "bcui2/NCU_report"
 #: GPU-level records uploaded with the pairs.
-RECORDS = ("sweep_log.json", "coverage.json")
+RECORDS = ("sweep_log.json", "coverage.json", "coverage_tilelang.json")
 #: Never uploaded: interrupted atomic writes and interpreter caches.
 IGNORE_PATTERNS = ["*.tmp", "**/__pycache__/*"]
 

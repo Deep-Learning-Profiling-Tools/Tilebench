@@ -3,6 +3,12 @@ import tilelang
 import tilelang.language as T
 from tilelang.autotuner import set_autotune_inputs
 
+from tilebench.hardware import detect_arch
+
+# TileLang 0.1.11 emits invalid HIP code for a T.Select condition of more than 4 lanes, which its
+# vectorizer produces for int8: on CDNA3 the int8 output layout is fixed to 4 elements per access.
+_LIMIT_INT8_LANES = detect_arch() == "cdna3"
+
 _DEFAULT_CONFIG = {"BLOCK_SIZE": 1024, "threads": 128}
 _last_autotune_config: dict = {}
 
@@ -30,6 +36,10 @@ def interleave_kernel(A, B, output, dtype, BLOCK_SIZE: int = 1024, threads: int 
         A_reg = T.alloc_fragment((BLOCK_SIZE, ), dtype)
         B_reg = T.alloc_fragment((BLOCK_SIZE, ), dtype)
         output_reg = T.alloc_fragment((2 * BLOCK_SIZE, ), dtype)
+        if _LIMIT_INT8_LANES and dtype == "int8":
+            T.annotate_layout({output_reg: T.Fragment(
+                (2 * BLOCK_SIZE, ),
+                forward_fn=lambda i: ((i // 4) % threads, i // (4 * threads) * 4 + i % 4))})
         T.copy(A[start], A_reg)
         T.copy(B[start], B_reg)
         for out_local_idx in T.Parallel(2 * BLOCK_SIZE):

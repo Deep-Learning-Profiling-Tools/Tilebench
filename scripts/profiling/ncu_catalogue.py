@@ -32,18 +32,18 @@ def main(argv=None):
                              "(outputs/profiling/<gpu>/ncu_catalogue.json)")
     parser.add_argument("--tile-language", type=str, default="triton,cutile",
                         help="Backend selection of the autotune run whose winners to read, as "
-                             "passed to run_bench.py --autotune. It must include triton or "
-                             "cutile, the backends the profilers replay (default: triton,cutile; "
-                             "a GPU without cuTile, e.g. MI300X, uses triton)")
+                             "passed to run_bench.py --autotune. It must include triton, "
+                             "cutile or tilelang, the backends the profilers replay (default: "
+                             "triton,cutile; a GPU without cuTile, e.g. MI300X, uses triton)")
     parser.add_argument("ops", nargs="*", help="Operators to refresh (default: all)")
     args = parser.parse_args(argv)
     try:
         backends = parse_backends(args.tile_language)
     except ValueError as e:
         parser.error(f"--tile-language: {e}")
-    if not {"triton", "cutile"} & set(backends):
-        parser.error("--tile-language must include triton or cutile: the catalogue records "
-                     "the autotune winners of these two backends (a backend outside the "
+    if not {"triton", "cutile", "tilelang"} & set(backends):
+        parser.error("--tile-language must include triton, cutile or tilelang: the catalogue "
+                     "records the autotune winners of these backends (a backend outside the "
                      "selection has no winner)")
 
     try:

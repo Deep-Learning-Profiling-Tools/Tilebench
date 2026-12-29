@@ -5,7 +5,7 @@ autotune winner (tilebench.profiling.replay), same cache eviction. Parameterized
 by env vars, like the NCU harness:
 
   PROF_OP           operator name (e.g. "vector_add")
-  PROF_BACKEND      "triton"
+  PROF_BACKEND      "triton" or "tilelang"
   PROF_DTYPE        dtype string (e.g. "fp32"); converted to torch.dtype and
                     injected into params if the generator takes a `dtype` kwarg
   PROF_PARAMS_JSON  JSON dict of params passed to GENERATORS[op](**params)
@@ -14,7 +14,7 @@ by env vars, like the NCU harness:
 
 PROF_MODE=prime (run without a profiler, before profiling): input generation,
 then 3 complete impl.run() calls. This is the JIT warmup: it compiles the
-winner's kernels into Triton's on-disk cache, so the profiled process only
+winner's kernels into the backend's on-disk cache, so the profiled process only
 loads them.
 
 PROF_MODE=profile (run under rocprof-compute): input generation, the
@@ -69,7 +69,7 @@ def main() -> None:
     params = resolve_params(params, dtype)
     impl = importlib.import_module(f"tilebench.benchmarks.operators.{op}.impl_{backend}")
     if cfg_json:
-        apply_winner(impl, json.loads(cfg_json), params.get("dtype"))
+        apply_winner(impl, json.loads(cfg_json), params.get("dtype"), strict=backend == "tilelang")
 
     if op not in GENERATORS:
         raise RuntimeError(f"no GENERATORS entry for op={op}")
