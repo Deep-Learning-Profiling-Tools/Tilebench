@@ -82,7 +82,15 @@ validation data, never Base or distillation input.
   Neuron (`/dev/neuron*`) is described in `evaluation/adapters.py` and
   marked `pending` in every isolation report until exercised.
 - The NKI timing adapter is not ready (NKI_HANDOFF).
-- ROCm inside bubblewrap (roctracer/Proton) has not been exercised.
+- ROCm inside bubblewrap (roctracer/Proton): exercised on MI300X on
+  2026-12-29 with patched TileLang 0.1.11 (container ROCm 7.14.0). The full
+  20-case suites of vector_add, batched_matmul and linear_self_attention
+  were timed and valid, and a wrong candidate was rejected with
+  `numerical_error`. No model was called.
+- Keep the CPU free while timing on ROCm. With every core busy, roctracer
+  lost launches in 50 of 300 measurements of one multi-kernel PyTorch case
+  and crashed 2 of 4 processes. On cores of their own, or with the other
+  load paused, it was 0 of 900.
 
 ### Owner rulings still required (FREEZE_DECISIONS §C)
 

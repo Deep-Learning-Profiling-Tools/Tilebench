@@ -22,7 +22,7 @@ ADAPTERS = {
                           "isolation_verified_on": ["B200 (validation campaign 2026-10-05)"]},
     "proton_rocm_eager": {"ready": True, "module": "tilebench.llm.v2.evaluation.timing",
                           "device_nodes": ["/dev/kfd", "/dev/dri"], "runtime": "ROCm + roctracer (Proton)",
-                          "isolation_verified_on": [], "pending": "sandbox device binding and roctracer inside bwrap not exercised on MI300X"},
+                          "isolation_verified_on": ["MI300X (sandbox GPU test 2026-12-29: ROCm 7.14.0, patched TileLang, 60/60 cases timed in bwrap)"]},
     "neuron_runtime_trace": {"ready": False, "module": "tilebench.core.nki_orchestrator",
                              "device_nodes": ["/dev/neuron*"], "runtime": "Neuron runtime + neuron-profile",
                              "isolation_verified_on": [], "handoff": "docs/llm_v2/NKI_HANDOFF.md"},
