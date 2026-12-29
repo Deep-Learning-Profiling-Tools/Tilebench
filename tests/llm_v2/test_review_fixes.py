@@ -201,7 +201,7 @@ def test_provider_kwargs_carry_the_configured_settings():
     kw2 = am.build_kwargs(GenerationRequest(system="s", user="u", model_id=c.model_id, provider="anthropic", settings=c.settings))
     assert kw2["model"] == "claude-opus-5-5" and kw2["max_tokens"] == 128000
     assert kw2["thinking"] == {"type": "adaptive"} and kw2["output_config"] == {"effort": "xhigh"}
-    assert c.api_key_env == "CLAUDE_API_KEY" and g.api_key_env == "OPENAI_API_KEY"
+    assert c.api_key_env == "AMSC_TOKEN" and g.api_key_env == "OPENAI_API_KEY"
     assert generator_spec(models, "gpt").status == "approved"      # owner-approved: formal runs accept it
     with pytest.raises(ms.ManifestError):
         generator_spec(models, "gpt", accept_status=("candidate",))
@@ -210,9 +210,9 @@ def test_provider_kwargs_carry_the_configured_settings():
 def test_factory_refuses_without_key_env(monkeypatch):
     from tilebench.llm.v2.providers.factory import build_provider, generator_spec
     spec = generator_spec(ms.load_models(), "claude")
-    monkeypatch.delenv("CLAUDE_API_KEY", raising=False)
+    monkeypatch.delenv("AMSC_TOKEN", raising=False)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "not-used")
-    with pytest.raises(RuntimeError, match="CLAUDE_API_KEY"):
+    with pytest.raises(RuntimeError, match="AMSC_TOKEN"):
         build_provider(spec, timeout_s=1)
 
 

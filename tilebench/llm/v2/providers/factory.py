@@ -93,3 +93,13 @@ def build_provider(spec: GeneratorSpec, *, timeout_s: float):
         from tilebench.llm.v2.providers.anthropic_messages import AnthropicMessagesProvider
         return AnthropicMessagesProvider(timeout_s=timeout_s, api_key_env=spec.api_key_env)
     raise ManifestError(f"no adapter for provider {spec.provider!r}")
+
+
+def provider_route(spec: GeneratorSpec) -> dict:
+    """Non-secret record of the endpoint a role's requests go to (campaign.json `provider_route`)."""
+    if spec.provider == "anthropic":
+        from tilebench.llm.v2.providers.anthropic_messages import route
+        return route(spec.api_key_env)
+    import os
+    return {"provider": spec.provider, "base_url": os.environ.get("OPENAI_BASE_URL") or "https://api.openai.com/v1",
+            "gateway": bool(os.environ.get("OPENAI_BASE_URL")), "auth": "bearer", "api_key_env": spec.api_key_env}

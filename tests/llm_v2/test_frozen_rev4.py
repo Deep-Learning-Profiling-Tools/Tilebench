@@ -40,6 +40,31 @@ def _calibration_without_mi300x() -> bytes:
     return "".join(lines[:start] + [_MI300X_FROZEN_LINE] + lines[end:]).encode()
 
 
+# exp/llm-mi300x-tilelang: two shared manifests carry an MI300X-TileLang-only change (documented in
+# frozen/MI300X_tilelang_base_rev4_2026-12-29.json "shared_manifest_delta"). The B200 freeze is checked with exactly
+# these lines put back; any other drift, down to a byte, still fails.
+_STUDY_LINE = ("  MI300X: {arch: cdna3,     dsls: [triton, tilelang],         timing_adapter",
+               "  MI300X: {arch: cdna3,     dsls: [triton],                   timing_adapter")
+_CLAUDE_KEY_LINE = ("      api_key_env: AMSC_TOKEN        # exp/llm-mi300x-tilelang: AmSC gateway (Bearer token), see "
+                    "providers/anthropic_messages.py\n", "      api_key_env: CLAUDE_API_KEY\n")
+_DELTA = {"study.yaml": _STUDY_LINE, "models.yaml": _CLAUDE_KEY_LINE}
+
+
+def _b200_bytes(name) -> bytes:
+    text = (ms.MANIFEST_DIR / name).read_text()
+    now, frozen = _DELTA[name]
+    assert text.count(now) == 1, name
+    return text.replace(now, frozen).encode()
+
+
+def _b200_view(study, models):
+    import copy
+    s, m = copy.deepcopy(study), copy.deepcopy(models)
+    s["support_matrix"]["MI300X"]["dsls"].remove("tilelang")
+    m["roles"]["generator"]["claude"]["api_key_env"] = "CLAUDE_API_KEY"
+    return s, m
+
+
 def test_frozen_rev4_manifest_matches_the_tree():
     f = json.loads(FROZEN.read_text())
     study, models, folds, modes = ms.load_study(), ms.load_models(), ms.load_folds(), ms.load_arithmetic_modes()
@@ -47,10 +72,13 @@ def test_frozen_rev4_manifest_matches_the_tree():
     assert (p["revision"], p["rounds"], p["max_generations_per_round"], p["cases_per_task"], p["adjudicator"]) == \
         (4, 5, 1, 20, "claude-code")
     assert {k: p[k] for k in protocol_identity(study)} == protocol_identity(study)
-    assert f["study_config_hash"] == ms.study_config_hash(study, models, folds, modes)
+    assert f["study_config_hash"] == ms.study_config_hash(*_b200_view(study, models), folds, modes)
     for name, digest in f["manifests"].items():
         if name == "calibration.yaml":      # exp/llm-mi300x: per-device entry check (see _calibration_without_mi300x)
             assert hashlib.sha256(_calibration_without_mi300x()).hexdigest() == digest, name
+            continue
+        if name in _DELTA:
+            assert hashlib.sha256(_b200_bytes(name)).hexdigest() == digest, name
             continue
         assert _sha(ms.MANIFEST_DIR / name) == digest, name
     cs = ms.load_case_sets()

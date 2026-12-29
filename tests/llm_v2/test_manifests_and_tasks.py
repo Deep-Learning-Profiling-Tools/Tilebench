@@ -18,7 +18,7 @@ def test_study_manifest_validates_and_is_frozen_protocol(study):
     assert study["compliance"]["adjudicator"] == "claude-code"
     assert study["compliance"]["blocking"] == ["review_required"] and study["compliance"]["missing_required_evidence"] == "audit_only"
     assert (study["timing"]["warmup"], study["timing"]["repeat"]) == (1, 3)
-    assert study["support_matrix"]["MI300X"]["dsls"] == ["triton"] and study["support_matrix"]["Trn2"]["dsls"] == ["nki"]
+    assert study["support_matrix"]["MI300X"]["dsls"] == ["triton", "tilelang"] and study["support_matrix"]["Trn2"]["dsls"] == ["nki"]
 
 
 @pytest.mark.parametrize("mutation", [
@@ -66,7 +66,7 @@ def test_models_manifest_gates_by_status():
     assert ms.blockers_models(models, roles=("distiller",)) == []     # owner decision of 2026-10-06
     unset = {**models, "roles": {**models["roles"], "distiller": {"provider": None, "model_id": None, "status": "unset"}}}
     assert any("distiller" in b for b in ms.blockers_models(unset, roles=("distiller",)))
-    for name, key_env in (("gpt", "OPENAI_API_KEY"), ("claude", "CLAUDE_API_KEY")):
+    for name, key_env in (("gpt", "OPENAI_API_KEY"), ("claude", "AMSC_TOKEN")):     # AmSC gateway
         cfg = models["roles"]["generator"][name]
         assert cfg["api_key_env"] == key_env and cfg["max_output_tokens"] == 128000
     assert models["roles"]["generator"]["gpt"]["reasoning_effort"] == "xhigh"

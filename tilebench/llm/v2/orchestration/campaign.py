@@ -29,7 +29,7 @@ from tilebench.llm.v2.metrics import empirical
 from tilebench.llm.v2.orchestration.identity import LLM_V2_OUTPUT_ROOT, trajectory_dir, trajectory_id
 from tilebench.llm.v2.orchestration.state import SCHEMA as TRAJ_SCHEMA, TrajectoryState
 from tilebench.llm.v2.prompts.renderer import TaskContext, render_initial, render_system, templates_sha256
-from tilebench.llm.v2.providers.factory import GeneratorSpec, build_provider, generator_spec
+from tilebench.llm.v2.providers.factory import GeneratorSpec, build_provider, generator_spec, provider_route
 from tilebench.llm.v2.providers.ledger import append_jsonl
 from tilebench.llm.v2.skills.loader import SkillError, compose_context, hash_record, load_manifest
 from tilebench.llm.v2.tasks.case_selection import load_operator_config
@@ -409,6 +409,7 @@ def campaign_record(spec: CampaignSpec, gen: GeneratorSpec, config_hash: str, is
                     template_hash: str, scoring_binding: dict | None = None, preflight_facts: dict | None = None,
                     pricing_binding: dict | None = None, scheduler: dict | None = None) -> dict:
     return {"schema": "tilebench-llm-v2-campaign/1", "spec": spec.record(), "generator": gen.record(),
+            "provider_route": provider_route(gen),
             "config_hash": config_hash, "templates_sha256": template_hash, "host": socket.gethostname(),
             "scoring_binding": scoring_binding, "preflight_facts": preflight_facts, "pricing_binding": pricing_binding,
             "scheduler": scheduler,

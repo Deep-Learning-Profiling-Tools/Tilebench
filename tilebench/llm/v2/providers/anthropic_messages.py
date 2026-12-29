@@ -7,11 +7,16 @@ The final Message carries `stop_reason` (end_turn | max_tokens | stop_sequence |
 refusal | ...), `usage` (input/output/cache fields), `content` (text and
 thinking blocks), `id` and `model`.
 
-The API key is read from the environment variable named by `api_key_env`
-(the study's servers export CLAUDE_API_KEY; ANTHROPIC_API_KEY is not
-assumed). The key never leaves this process: it is not logged, not written
-into any manifest, request archive or response, and the evaluation worker
-does not inherit it.
+The credential is a Bearer token (`Anthropic(auth_token=...)`) read from the
+environment variable named by `api_key_env` (AMSC_TOKEN on exp/llm-mi300x-tilelang:
+Claude runs through the AmSC gateway, which accepts Bearer tokens only;
+ANTHROPIC_API_KEY is not assumed). ANTHROPIC_BASE_URL selects the gateway (read by
+the SDK) and ANTHROPIC_CUSTOM_HEADERS its extra headers, one "Name: value" per
+line; SDK 0.103.1 does not read the latter, so they are passed as default
+headers here. `route()` is the non-secret record of both (campaign.json). The
+token never leaves this process: it is not logged, not written into any
+manifest, request archive or response, and the evaluation worker does not
+inherit it.
 
 Error classification:
     400/401/403/404/422                       -> ProviderConfigError (never retried)
@@ -31,7 +36,34 @@ from tilebench.llm.v2.providers.base import (GenerationRequest, GenerationResult
 from tilebench.llm.v2.providers.usage import ANTHROPIC_SCHEMA, normalize, unknown
 
 DEFAULT_API_KEY_ENV = "CLAUDE_API_KEY"
+DIRECT_BASE_URL = "https://api.anthropic.com"
+#: Token variables that belong to a gateway: never sent to Anthropic directly.
+GATEWAY_TOKEN_ENVS = {"AMSC_TOKEN"}
+#: Custom headers whose value may be recorded (routing, not a credential).
+RECORDED_HEADERS = {"x-amsc-mag-provider"}
 _CONFIG_STATUS = {400, 401, 403, 404, 422}
+
+
+def custom_headers(text: str | None = None) -> dict[str, str]:
+    """ANTHROPIC_CUSTOM_HEADERS ("Name: value", one per line) as a dict."""
+    out = {}
+    for line in (os.environ.get("ANTHROPIC_CUSTOM_HEADERS", "") if text is None else text).splitlines():
+        if not line.strip():
+            continue
+        name, sep, value = line.partition(":")
+        if not sep or not name.strip():
+            raise ValueError("ANTHROPIC_CUSTOM_HEADERS: every line must be 'Name: value'")
+        out[name.strip()] = value.strip()
+    return out
+
+
+def route(api_key_env: str = DEFAULT_API_KEY_ENV) -> dict:
+    """Non-secret record of where Claude requests go: base URL, auth scheme, header names
+    (values only for RECORDED_HEADERS)."""
+    base = (os.environ.get("ANTHROPIC_BASE_URL") or DIRECT_BASE_URL).rstrip("/")
+    return {"provider": "anthropic", "base_url": base, "gateway": base != DIRECT_BASE_URL, "auth": "bearer",
+            "api_key_env": api_key_env,
+            "custom_headers": {k: (v if k.lower() in RECORDED_HEADERS else "<set>") for k, v in custom_headers().items()}}
 
 
 def _dump(obj: Any) -> Any:
@@ -102,9 +134,13 @@ class AnthropicMessagesProvider:
         key = os.environ.get(api_key_env)
         if not key:
             raise RuntimeError(f"{api_key_env} is not set; live Anthropic calls are blocked")
+        self.route = route(api_key_env)
+        if api_key_env in GATEWAY_TOKEN_ENVS and not self.route["gateway"]:
+            raise RuntimeError(f"{api_key_env} is a gateway token but ANTHROPIC_BASE_URL is not set; "
+                               "refusing to send it to Anthropic directly")
         from anthropic import Anthropic  # lazy
         self.api_key_env = api_key_env
-        self._client = Anthropic(api_key=key, timeout=timeout_s, max_retries=0)
+        self._client = Anthropic(auth_token=key, default_headers=custom_headers() or None, timeout=timeout_s, max_retries=0)
 
     def generate(self, request: GenerationRequest) -> GenerationResult:
         t0 = time.time()

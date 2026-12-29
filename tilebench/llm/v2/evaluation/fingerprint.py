@@ -63,6 +63,10 @@ def environment_identity() -> dict:
         env["device_name"] = torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
     except Exception:  # noqa: BLE001
         env["torch_cuda"] = env["torch_hip"] = env["device_name"] = None
+    from tilebench.provenance import tilelang_patches
+    applied = {x["patch"]: x["patch_sha256"] for x in tilelang_patches() or [] if x.get("applied")}
+    if applied:         # key only present with a patched TileLang: other hosts keep their fingerprint
+        env["tilelang_patches"] = applied
     return env
 
 
