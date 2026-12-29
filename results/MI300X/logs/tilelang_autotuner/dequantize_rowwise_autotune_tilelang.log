@@ -1,0 +1,792 @@
+2026-12-29 07:06:47,486 INFO:Auto-tuning with 0.9 CPU utilizations, 5 CPUs available, 4 CPUs will be used
+2026-12-29 07:06:47,491 WARNING:Benchmark timeout is enforced in benchmark workers by running each benchmark call in a daemon sub-thread and waiting up to the configured timeout.
+2026-12-29 07:06:49,569 DEBUG:Compilation failed for config {'CHUNK': 1024, 'threads': 256} at index 8 with error: Check failed: (p) is false: 
+2026-12-29 07:06:50,179 DEBUG:Compilation failed for config {'CHUNK': 1024, 'threads': 64} at index 6 with error: #include <hip/hip_runtime.h>
+#include <tl_templates/hip/gemm.h>
+#include <tl_templates/hip/copy.h>
+#include <tl_templates/hip/reduce.h>
+#include <tl_templates/hip/scan.h>
+#include <tl_templates/hip/ldsm.h>
+#include <tl_templates/hip/threadblock_swizzle.h>
+#include <tl_templates/hip/debug.h>
+
+extern "C" __global__ void __launch_bounds__(64) dequantize_rowwise_kernel_kernel(half_t* __restrict__ output, float* __restrict__ state_x, signed char* __restrict__ x, int rows) {
+  signed char x_local[16];
+  half_t y_local[16];
+  float scale = (state_x[((int64_t)((int)blockIdx.x))] * 7.874016e-03f);
+  signed char broadcast_var = (signed char)0;
+  int4 condval;
+  if ((((int)threadIdx.x) < 32)) {
+    condval = *(int4*)(x + ((((int64_t)((int)blockIdx.x)) * (int64_t)512) + (((int64_t)((int)threadIdx.x)) * (int64_t)16)));
+  } else {
+    condval = make_int4(broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var);
+  }
+  *(int4*)(x_local + 0) = condval;
+  #pragma unroll
+  for (int i = 0; i < 16; ++i) {
+    y_local[i] = ((half_t)(((float)x_local[i]) * scale));
+  }
+  if (((int)threadIdx.x) < 32) {
+    #pragma unroll
+    for (int i_1 = 0; i_1 < 2; ++i_1) {
+      *(uint4*)(output + (((((int64_t)((int)blockIdx.x)) * (int64_t)512) + (((int64_t)((int)threadIdx.x)) * (int64_t)16)) + (((int64_t)i_1) * (int64_t)8))) = *(uint4*)(y_local + (i_1 * 8));
+    }
+  }
+}
+
+
+Compilation error:
+In file included from /tmp/tmp5hd34gpf/my_kernel.cc:2:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/gemm.h:3:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/common.h:4:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core.hpp:6:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/algorithm/cluster_descriptor.hpp:7:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/algorithm/coordinate_transform.hpp:7:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/container/multi_index.hpp:7:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/container/array.hpp:13:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/utility/functional.hpp:9:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/container/sequence.hpp:9:
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:46:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   46 | __host__ __device__ scales(Scale) -> scales<Scale>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:70:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   70 | __host__ __device__ plus() -> plus<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:94:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   94 | __host__ __device__ minus() -> minus<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:118:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  118 | __host__ __device__ multiplies() -> multiplies<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:349:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  349 | __host__ __device__ equal() -> equal<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:391:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  391 | __host__ __device__ less() -> less<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:415:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  415 | __host__ __device__ less_equal() -> less_equal<void, void>;
+      |                     ^
+In file included from /tmp/tmp5hd34gpf/my_kernel.cc:2:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/gemm.h:3:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/common.h:4:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core.hpp:53:
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/tensor/sweep_tile.hpp:306:28: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  306 | CK_TILE_HOST_DEVICE_EXTERN tile_sweeper(const T&, const F&, U = {}) -> tile_sweeper<T, F, U>;
+      |                            ^
+In file included from /tmp/tmp5hd34gpf/my_kernel.cc:2:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/gemm.h:3:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/common.h:4:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core.hpp:87:
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/utility/unary_element_function.hpp:52:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   52 | __host__ __device__ composes(Ts&&...) -> composes<remove_cvref_t<Ts>...>;
+      |                     ^
+/tmp/tmp5hd34gpf/my_kernel.cc:19:15: error: no matching function for call to 'make_int4'
+   19 |     condval = make_int4(broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var);
+      |               ^~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_vector_types.h:1558:1: note: candidate function not viable: requires 4 arguments, but 16 were provided
+ 1558 | DECLOP_MAKE_FOUR_COMPONENT(signed int, int4);
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_vector_types.h:1490:38: note: expanded from macro 'DECLOP_MAKE_FOUR_COMPONENT'
+ 1490 |   static inline __HOST_DEVICE__ type make_##type(comp x, comp y, comp z, comp w) {                 \
+      |                                      ^           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+<scratch space>:34:1: note: expanded from here
+   34 | make_int4
+      | ^
+9 warnings and 1 error generated when compiling for gfx942.
+failed to execute:/opt/rocm/lib/llvm/bin/clang++  --offload-arch=gfx942  -O3 -c -gline-tables-only --cuda-device-only -std=c++17 -I/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src -I/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include -Rpass-analysis=kernel-resource-usage -o "/tmp/tmp5hd34gpf/my_kernel.hsaco" -x hip /tmp/tmp5hd34gpf/my_kernel.cc
+
+2026-12-29 07:06:50,210 DEBUG:Compilation failed for config {'CHUNK': 1024, 'threads': 128} at index 7 with error: #include <hip/hip_runtime.h>
+#include <tl_templates/hip/gemm.h>
+#include <tl_templates/hip/copy.h>
+#include <tl_templates/hip/reduce.h>
+#include <tl_templates/hip/scan.h>
+#include <tl_templates/hip/ldsm.h>
+#include <tl_templates/hip/threadblock_swizzle.h>
+#include <tl_templates/hip/debug.h>
+
+extern "C" __global__ void __launch_bounds__(128) dequantize_rowwise_kernel_kernel(half_t* __restrict__ output, float* __restrict__ state_x, signed char* __restrict__ x, int rows) {
+  signed char x_local[8];
+  half_t y_local[8];
+  float scale = (state_x[((int64_t)((int)blockIdx.x))] * 7.874016e-03f);
+  signed char broadcast_var = (signed char)0;
+  int2 condval;
+  if ((((int)threadIdx.x) < 64)) {
+    condval = *(int2*)(x + ((((int64_t)((int)blockIdx.x)) * (int64_t)512) + (((int64_t)((int)threadIdx.x)) * (int64_t)8)));
+  } else {
+    condval = make_int2(broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var);
+  }
+  *(int2*)(x_local + 0) = condval;
+  #pragma unroll
+  for (int i = 0; i < 8; ++i) {
+    y_local[i] = ((half_t)(((float)x_local[i]) * scale));
+  }
+  if (((int)threadIdx.x) < 64) {
+    *(uint4*)(output + ((((int64_t)((int)blockIdx.x)) * (int64_t)512) + (((int64_t)((int)threadIdx.x)) * (int64_t)8))) = *(uint4*)(y_local + 0);
+  }
+}
+
+
+Compilation error:
+In file included from /tmp/tmp7r9c0mbf/my_kernel.cc:2:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/gemm.h:3:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/common.h:4:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core.hpp:6:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/algorithm/cluster_descriptor.hpp:7:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/algorithm/coordinate_transform.hpp:7:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/container/multi_index.hpp:7:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/container/array.hpp:13:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/utility/functional.hpp:9:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/container/sequence.hpp:9:
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:46:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   46 | __host__ __device__ scales(Scale) -> scales<Scale>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:70:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   70 | __host__ __device__ plus() -> plus<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:94:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   94 | __host__ __device__ minus() -> minus<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:118:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  118 | __host__ __device__ multiplies() -> multiplies<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:349:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  349 | __host__ __device__ equal() -> equal<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:391:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  391 | __host__ __device__ less() -> less<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:415:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  415 | __host__ __device__ less_equal() -> less_equal<void, void>;
+      |                     ^
+In file included from /tmp/tmp7r9c0mbf/my_kernel.cc:2:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/gemm.h:3:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/common.h:4:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core.hpp:53:
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/tensor/sweep_tile.hpp:306:28: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  306 | CK_TILE_HOST_DEVICE_EXTERN tile_sweeper(const T&, const F&, U = {}) -> tile_sweeper<T, F, U>;
+      |                            ^
+In file included from /tmp/tmp7r9c0mbf/my_kernel.cc:2:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/gemm.h:3:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/common.h:4:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core.hpp:87:
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/utility/unary_element_function.hpp:52:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   52 | __host__ __device__ composes(Ts&&...) -> composes<remove_cvref_t<Ts>...>;
+      |                     ^
+/tmp/tmp7r9c0mbf/my_kernel.cc:19:15: error: no matching function for call to 'make_int2'
+   19 |     condval = make_int2(broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var);
+      |               ^~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_vector_types.h:1556:1: note: candidate function not viable: requires 2 arguments, but 8 were provided
+ 1556 | DECLOP_MAKE_TWO_COMPONENT(signed int, int2);
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_vector_types.h:1478:38: note: expanded from macro 'DECLOP_MAKE_TWO_COMPONENT'
+ 1478 |   static inline __HOST_DEVICE__ type make_##type(comp x, comp y) {                                 \
+      |                                      ^           ~~~~~~~~~~~~~~
+<scratch space>:32:1: note: expanded from here
+   32 | make_int2
+      | ^
+9 warnings and 1 error generated when compiling for gfx942.
+failed to execute:/opt/rocm/lib/llvm/bin/clang++  --offload-arch=gfx942  -O3 -c -gline-tables-only --cuda-device-only -std=c++17 -I/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src -I/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include -Rpass-analysis=kernel-resource-usage -o "/tmp/tmp7r9c0mbf/my_kernel.hsaco" -x hip /tmp/tmp7r9c0mbf/my_kernel.cc
+
+2026-12-29 07:06:50,419 INFO:Auto-tuning with 0.9 CPU utilizations, 5 CPUs available, 4 CPUs will be used
+2026-12-29 07:06:50,424 WARNING:Benchmark timeout is enforced in benchmark workers by running each benchmark call in a daemon sub-thread and waiting up to the configured timeout.
+2026-12-29 07:06:50,539 INFO:Auto-tuning with 0.9 CPU utilizations, 5 CPUs available, 4 CPUs will be used
+2026-12-29 07:06:50,544 WARNING:Benchmark timeout is enforced in benchmark workers by running each benchmark call in a daemon sub-thread and waiting up to the configured timeout.
+2026-12-29 07:06:50,689 INFO:Auto-tuning with 0.9 CPU utilizations, 5 CPUs available, 4 CPUs will be used
+2026-12-29 07:06:50,694 WARNING:Benchmark timeout is enforced in benchmark workers by running each benchmark call in a daemon sub-thread and waiting up to the configured timeout.
+2026-12-29 07:06:50,809 INFO:Auto-tuning with 0.9 CPU utilizations, 5 CPUs available, 4 CPUs will be used
+2026-12-29 07:06:50,812 WARNING:Benchmark timeout is enforced in benchmark workers by running each benchmark call in a daemon sub-thread and waiting up to the configured timeout.
+2026-12-29 07:06:50,912 INFO:Auto-tuning with 0.9 CPU utilizations, 5 CPUs available, 4 CPUs will be used
+2026-12-29 07:06:50,919 WARNING:Benchmark timeout is enforced in benchmark workers by running each benchmark call in a daemon sub-thread and waiting up to the configured timeout.
+2026-12-29 07:06:51,123 DEBUG:Compilation failed for config {'CHUNK': 1024, 'threads': 256} at index 8 with error: Check failed: (p) is false: 
+2026-12-29 07:06:53,608 DEBUG:Compilation failed for config {'CHUNK': 1024, 'threads': 128} at index 7 with error: #include <hip/hip_runtime.h>
+#include <tl_templates/hip/gemm.h>
+#include <tl_templates/hip/copy.h>
+#include <tl_templates/hip/reduce.h>
+#include <tl_templates/hip/scan.h>
+#include <tl_templates/hip/ldsm.h>
+#include <tl_templates/hip/threadblock_swizzle.h>
+#include <tl_templates/hip/debug.h>
+
+extern "C" __global__ void __launch_bounds__(128) dequantize_rowwise_kernel_kernel(half_t* __restrict__ output, float* __restrict__ state_x, signed char* __restrict__ x, int rows) {
+  signed char x_local[8];
+  half_t y_local[8];
+  float scale = (state_x[((int64_t)((int)blockIdx.x))] * 7.874016e-03f);
+  signed char broadcast_var = (signed char)0;
+  int2 condval;
+  if ((((int)threadIdx.x) < 64)) {
+    condval = *(int2*)(x + ((((int64_t)((int)blockIdx.x)) * (int64_t)512) + (((int64_t)((int)threadIdx.x)) * (int64_t)8)));
+  } else {
+    condval = make_int2(broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var);
+  }
+  *(int2*)(x_local + 0) = condval;
+  #pragma unroll
+  for (int i = 0; i < 8; ++i) {
+    y_local[i] = ((half_t)(((float)x_local[i]) * scale));
+  }
+  if (((int)threadIdx.x) < 64) {
+    *(uint4*)(output + ((((int64_t)((int)blockIdx.x)) * (int64_t)512) + (((int64_t)((int)threadIdx.x)) * (int64_t)8))) = *(uint4*)(y_local + 0);
+  }
+}
+
+
+Compilation error:
+In file included from /tmp/tmpppgkt7vq/my_kernel.cc:2:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/gemm.h:3:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/common.h:4:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core.hpp:6:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/algorithm/cluster_descriptor.hpp:7:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/algorithm/coordinate_transform.hpp:7:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/container/multi_index.hpp:7:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/container/array.hpp:13:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/utility/functional.hpp:9:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/container/sequence.hpp:9:
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:46:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   46 | __host__ __device__ scales(Scale) -> scales<Scale>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:70:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   70 | __host__ __device__ plus() -> plus<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:94:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   94 | __host__ __device__ minus() -> minus<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:118:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  118 | __host__ __device__ multiplies() -> multiplies<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:349:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  349 | __host__ __device__ equal() -> equal<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:391:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  391 | __host__ __device__ less() -> less<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:415:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  415 | __host__ __device__ less_equal() -> less_equal<void, void>;
+      |                     ^
+In file included from /tmp/tmpppgkt7vq/my_kernel.cc:2:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/gemm.h:3:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/common.h:4:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core.hpp:53:
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/tensor/sweep_tile.hpp:306:28: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  306 | CK_TILE_HOST_DEVICE_EXTERN tile_sweeper(const T&, const F&, U = {}) -> tile_sweeper<T, F, U>;
+      |                            ^
+In file included from /tmp/tmpppgkt7vq/my_kernel.cc:2:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/gemm.h:3:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/common.h:4:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core.hpp:87:
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/utility/unary_element_function.hpp:52:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   52 | __host__ __device__ composes(Ts&&...) -> composes<remove_cvref_t<Ts>...>;
+      |                     ^
+/tmp/tmpppgkt7vq/my_kernel.cc:19:15: error: no matching function for call to 'make_int2'
+   19 |     condval = make_int2(broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var);
+      |               ^~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_vector_types.h:1556:1: note: candidate function not viable: requires 2 arguments, but 8 were provided
+ 1556 | DECLOP_MAKE_TWO_COMPONENT(signed int, int2);
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_vector_types.h:1478:38: note: expanded from macro 'DECLOP_MAKE_TWO_COMPONENT'
+ 1478 |   static inline __HOST_DEVICE__ type make_##type(comp x, comp y) {                                 \
+      |                                      ^           ~~~~~~~~~~~~~~
+<scratch space>:32:1: note: expanded from here
+   32 | make_int2
+      | ^
+9 warnings and 1 error generated when compiling for gfx942.
+failed to execute:/opt/rocm/lib/llvm/bin/clang++  --offload-arch=gfx942  -O3 -c -gline-tables-only --cuda-device-only -std=c++17 -I/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src -I/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include -Rpass-analysis=kernel-resource-usage -o "/tmp/tmpppgkt7vq/my_kernel.hsaco" -x hip /tmp/tmpppgkt7vq/my_kernel.cc
+
+2026-12-29 07:06:53,628 DEBUG:Compilation failed for config {'CHUNK': 1024, 'threads': 64} at index 6 with error: #include <hip/hip_runtime.h>
+#include <tl_templates/hip/gemm.h>
+#include <tl_templates/hip/copy.h>
+#include <tl_templates/hip/reduce.h>
+#include <tl_templates/hip/scan.h>
+#include <tl_templates/hip/ldsm.h>
+#include <tl_templates/hip/threadblock_swizzle.h>
+#include <tl_templates/hip/debug.h>
+
+extern "C" __global__ void __launch_bounds__(64) dequantize_rowwise_kernel_kernel(half_t* __restrict__ output, float* __restrict__ state_x, signed char* __restrict__ x, int rows) {
+  signed char x_local[16];
+  half_t y_local[16];
+  float scale = (state_x[((int64_t)((int)blockIdx.x))] * 7.874016e-03f);
+  signed char broadcast_var = (signed char)0;
+  int4 condval;
+  if ((((int)threadIdx.x) < 32)) {
+    condval = *(int4*)(x + ((((int64_t)((int)blockIdx.x)) * (int64_t)512) + (((int64_t)((int)threadIdx.x)) * (int64_t)16)));
+  } else {
+    condval = make_int4(broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var);
+  }
+  *(int4*)(x_local + 0) = condval;
+  #pragma unroll
+  for (int i = 0; i < 16; ++i) {
+    y_local[i] = ((half_t)(((float)x_local[i]) * scale));
+  }
+  if (((int)threadIdx.x) < 32) {
+    #pragma unroll
+    for (int i_1 = 0; i_1 < 2; ++i_1) {
+      *(uint4*)(output + (((((int64_t)((int)blockIdx.x)) * (int64_t)512) + (((int64_t)((int)threadIdx.x)) * (int64_t)16)) + (((int64_t)i_1) * (int64_t)8))) = *(uint4*)(y_local + (i_1 * 8));
+    }
+  }
+}
+
+
+Compilation error:
+In file included from /tmp/tmp92ocuq_x/my_kernel.cc:2:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/gemm.h:3:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/common.h:4:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core.hpp:6:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/algorithm/cluster_descriptor.hpp:7:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/algorithm/coordinate_transform.hpp:7:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/container/multi_index.hpp:7:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/container/array.hpp:13:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/utility/functional.hpp:9:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/container/sequence.hpp:9:
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:46:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   46 | __host__ __device__ scales(Scale) -> scales<Scale>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:70:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   70 | __host__ __device__ plus() -> plus<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:94:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   94 | __host__ __device__ minus() -> minus<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:118:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  118 | __host__ __device__ multiplies() -> multiplies<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:349:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  349 | __host__ __device__ equal() -> equal<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:391:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  391 | __host__ __device__ less() -> less<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:415:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  415 | __host__ __device__ less_equal() -> less_equal<void, void>;
+      |                     ^
+In file included from /tmp/tmp92ocuq_x/my_kernel.cc:2:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/gemm.h:3:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/common.h:4:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core.hpp:53:
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/tensor/sweep_tile.hpp:306:28: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  306 | CK_TILE_HOST_DEVICE_EXTERN tile_sweeper(const T&, const F&, U = {}) -> tile_sweeper<T, F, U>;
+      |                            ^
+In file included from /tmp/tmp92ocuq_x/my_kernel.cc:2:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/gemm.h:3:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/common.h:4:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core.hpp:87:
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/utility/unary_element_function.hpp:52:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   52 | __host__ __device__ composes(Ts&&...) -> composes<remove_cvref_t<Ts>...>;
+      |                     ^
+/tmp/tmp92ocuq_x/my_kernel.cc:19:15: error: no matching function for call to 'make_int4'
+   19 |     condval = make_int4(broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var);
+      |               ^~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_vector_types.h:1558:1: note: candidate function not viable: requires 4 arguments, but 16 were provided
+ 1558 | DECLOP_MAKE_FOUR_COMPONENT(signed int, int4);
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_vector_types.h:1490:38: note: expanded from macro 'DECLOP_MAKE_FOUR_COMPONENT'
+ 1490 |   static inline __HOST_DEVICE__ type make_##type(comp x, comp y, comp z, comp w) {                 \
+      |                                      ^           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+<scratch space>:34:1: note: expanded from here
+   34 | make_int4
+      | ^
+9 warnings and 1 error generated when compiling for gfx942.
+failed to execute:/opt/rocm/lib/llvm/bin/clang++  --offload-arch=gfx942  -O3 -c -gline-tables-only --cuda-device-only -std=c++17 -I/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src -I/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include -Rpass-analysis=kernel-resource-usage -o "/tmp/tmp92ocuq_x/my_kernel.hsaco" -x hip /tmp/tmp92ocuq_x/my_kernel.cc
+
+2026-12-29 07:06:53,655 INFO:Auto-tuning with 0.9 CPU utilizations, 5 CPUs available, 4 CPUs will be used
+2026-12-29 07:06:53,661 WARNING:Benchmark timeout is enforced in benchmark workers by running each benchmark call in a daemon sub-thread and waiting up to the configured timeout.
+2026-12-29 07:06:53,734 INFO:Auto-tuning with 0.9 CPU utilizations, 5 CPUs available, 4 CPUs will be used
+2026-12-29 07:06:53,737 WARNING:Benchmark timeout is enforced in benchmark workers by running each benchmark call in a daemon sub-thread and waiting up to the configured timeout.
+2026-12-29 07:06:53,830 INFO:Auto-tuning with 0.9 CPU utilizations, 5 CPUs available, 4 CPUs will be used
+2026-12-29 07:06:53,834 WARNING:Benchmark timeout is enforced in benchmark workers by running each benchmark call in a daemon sub-thread and waiting up to the configured timeout.
+2026-12-29 07:06:53,912 INFO:Auto-tuning with 0.9 CPU utilizations, 5 CPUs available, 4 CPUs will be used
+2026-12-29 07:06:53,917 WARNING:Benchmark timeout is enforced in benchmark workers by running each benchmark call in a daemon sub-thread and waiting up to the configured timeout.
+2026-12-29 07:06:54,016 INFO:Auto-tuning with 0.9 CPU utilizations, 5 CPUs available, 4 CPUs will be used
+2026-12-29 07:06:54,021 WARNING:Benchmark timeout is enforced in benchmark workers by running each benchmark call in a daemon sub-thread and waiting up to the configured timeout.
+2026-12-29 07:06:54,231 DEBUG:Compilation failed for config {'CHUNK': 1024, 'threads': 256} at index 8 with error: Check failed: (p) is false: 
+2026-12-29 07:06:56,684 DEBUG:Compilation failed for config {'CHUNK': 1024, 'threads': 128} at index 7 with error: #include <hip/hip_runtime.h>
+#include <tl_templates/hip/gemm.h>
+#include <tl_templates/hip/copy.h>
+#include <tl_templates/hip/reduce.h>
+#include <tl_templates/hip/scan.h>
+#include <tl_templates/hip/ldsm.h>
+#include <tl_templates/hip/threadblock_swizzle.h>
+#include <tl_templates/hip/debug.h>
+
+extern "C" __global__ void __launch_bounds__(128) dequantize_rowwise_kernel_kernel(half_t* __restrict__ output, float* __restrict__ state_x, signed char* __restrict__ x, int rows) {
+  signed char x_local[8];
+  half_t y_local[8];
+  float scale = (state_x[((int64_t)((int)blockIdx.x))] * 7.874016e-03f);
+  signed char broadcast_var = (signed char)0;
+  int2 condval;
+  if ((((int)threadIdx.x) < 64)) {
+    condval = *(int2*)(x + ((((int64_t)((int)blockIdx.x)) * (int64_t)512) + (((int64_t)((int)threadIdx.x)) * (int64_t)8)));
+  } else {
+    condval = make_int2(broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var);
+  }
+  *(int2*)(x_local + 0) = condval;
+  #pragma unroll
+  for (int i = 0; i < 8; ++i) {
+    y_local[i] = ((half_t)(((float)x_local[i]) * scale));
+  }
+  if (((int)threadIdx.x) < 64) {
+    *(uint4*)(output + ((((int64_t)((int)blockIdx.x)) * (int64_t)512) + (((int64_t)((int)threadIdx.x)) * (int64_t)8))) = *(uint4*)(y_local + 0);
+  }
+}
+
+
+Compilation error:
+In file included from /tmp/tmp1ayns4e9/my_kernel.cc:2:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/gemm.h:3:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/common.h:4:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core.hpp:6:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/algorithm/cluster_descriptor.hpp:7:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/algorithm/coordinate_transform.hpp:7:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/container/multi_index.hpp:7:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/container/array.hpp:13:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/utility/functional.hpp:9:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/container/sequence.hpp:9:
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:46:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   46 | __host__ __device__ scales(Scale) -> scales<Scale>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:70:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   70 | __host__ __device__ plus() -> plus<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:94:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   94 | __host__ __device__ minus() -> minus<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:118:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  118 | __host__ __device__ multiplies() -> multiplies<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:349:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  349 | __host__ __device__ equal() -> equal<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:391:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  391 | __host__ __device__ less() -> less<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:415:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  415 | __host__ __device__ less_equal() -> less_equal<void, void>;
+      |                     ^
+In file included from /tmp/tmp1ayns4e9/my_kernel.cc:2:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/gemm.h:3:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/common.h:4:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core.hpp:53:
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/tensor/sweep_tile.hpp:306:28: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  306 | CK_TILE_HOST_DEVICE_EXTERN tile_sweeper(const T&, const F&, U = {}) -> tile_sweeper<T, F, U>;
+      |                            ^
+In file included from /tmp/tmp1ayns4e9/my_kernel.cc:2:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/gemm.h:3:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/common.h:4:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core.hpp:87:
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/utility/unary_element_function.hpp:52:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   52 | __host__ __device__ composes(Ts&&...) -> composes<remove_cvref_t<Ts>...>;
+      |                     ^
+/tmp/tmp1ayns4e9/my_kernel.cc:19:15: error: no matching function for call to 'make_int2'
+   19 |     condval = make_int2(broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var);
+      |               ^~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_vector_types.h:1556:1: note: candidate function not viable: requires 2 arguments, but 8 were provided
+ 1556 | DECLOP_MAKE_TWO_COMPONENT(signed int, int2);
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_vector_types.h:1478:38: note: expanded from macro 'DECLOP_MAKE_TWO_COMPONENT'
+ 1478 |   static inline __HOST_DEVICE__ type make_##type(comp x, comp y) {                                 \
+      |                                      ^           ~~~~~~~~~~~~~~
+<scratch space>:32:1: note: expanded from here
+   32 | make_int2
+      | ^
+9 warnings and 1 error generated when compiling for gfx942.
+failed to execute:/opt/rocm/lib/llvm/bin/clang++  --offload-arch=gfx942  -O3 -c -gline-tables-only --cuda-device-only -std=c++17 -I/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src -I/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include -Rpass-analysis=kernel-resource-usage -o "/tmp/tmp1ayns4e9/my_kernel.hsaco" -x hip /tmp/tmp1ayns4e9/my_kernel.cc
+
+2026-12-29 07:06:56,724 DEBUG:Compilation failed for config {'CHUNK': 1024, 'threads': 64} at index 6 with error: #include <hip/hip_runtime.h>
+#include <tl_templates/hip/gemm.h>
+#include <tl_templates/hip/copy.h>
+#include <tl_templates/hip/reduce.h>
+#include <tl_templates/hip/scan.h>
+#include <tl_templates/hip/ldsm.h>
+#include <tl_templates/hip/threadblock_swizzle.h>
+#include <tl_templates/hip/debug.h>
+
+extern "C" __global__ void __launch_bounds__(64) dequantize_rowwise_kernel_kernel(half_t* __restrict__ output, float* __restrict__ state_x, signed char* __restrict__ x, int rows) {
+  signed char x_local[16];
+  half_t y_local[16];
+  float scale = (state_x[((int64_t)((int)blockIdx.x))] * 7.874016e-03f);
+  signed char broadcast_var = (signed char)0;
+  int4 condval;
+  if ((((int)threadIdx.x) < 32)) {
+    condval = *(int4*)(x + ((((int64_t)((int)blockIdx.x)) * (int64_t)512) + (((int64_t)((int)threadIdx.x)) * (int64_t)16)));
+  } else {
+    condval = make_int4(broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var);
+  }
+  *(int4*)(x_local + 0) = condval;
+  #pragma unroll
+  for (int i = 0; i < 16; ++i) {
+    y_local[i] = ((half_t)(((float)x_local[i]) * scale));
+  }
+  if (((int)threadIdx.x) < 32) {
+    #pragma unroll
+    for (int i_1 = 0; i_1 < 2; ++i_1) {
+      *(uint4*)(output + (((((int64_t)((int)blockIdx.x)) * (int64_t)512) + (((int64_t)((int)threadIdx.x)) * (int64_t)16)) + (((int64_t)i_1) * (int64_t)8))) = *(uint4*)(y_local + (i_1 * 8));
+    }
+  }
+}
+
+
+Compilation error:
+In file included from /tmp/tmp7os52cr3/my_kernel.cc:2:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/gemm.h:3:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/common.h:4:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core.hpp:6:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/algorithm/cluster_descriptor.hpp:7:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/algorithm/coordinate_transform.hpp:7:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/container/multi_index.hpp:7:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/container/array.hpp:13:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/utility/functional.hpp:9:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/container/sequence.hpp:9:
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:46:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   46 | __host__ __device__ scales(Scale) -> scales<Scale>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:70:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   70 | __host__ __device__ plus() -> plus<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:94:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   94 | __host__ __device__ minus() -> minus<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:118:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  118 | __host__ __device__ multiplies() -> multiplies<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:349:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  349 | __host__ __device__ equal() -> equal<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:391:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  391 | __host__ __device__ less() -> less<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:415:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  415 | __host__ __device__ less_equal() -> less_equal<void, void>;
+      |                     ^
+In file included from /tmp/tmp7os52cr3/my_kernel.cc:2:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/gemm.h:3:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/common.h:4:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core.hpp:53:
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/tensor/sweep_tile.hpp:306:28: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  306 | CK_TILE_HOST_DEVICE_EXTERN tile_sweeper(const T&, const F&, U = {}) -> tile_sweeper<T, F, U>;
+      |                            ^
+In file included from /tmp/tmp7os52cr3/my_kernel.cc:2:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/gemm.h:3:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/common.h:4:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core.hpp:87:
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/utility/unary_element_function.hpp:52:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   52 | __host__ __device__ composes(Ts&&...) -> composes<remove_cvref_t<Ts>...>;
+      |                     ^
+/tmp/tmp7os52cr3/my_kernel.cc:19:15: error: no matching function for call to 'make_int4'
+   19 |     condval = make_int4(broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var);
+      |               ^~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_vector_types.h:1558:1: note: candidate function not viable: requires 4 arguments, but 16 were provided
+ 1558 | DECLOP_MAKE_FOUR_COMPONENT(signed int, int4);
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_vector_types.h:1490:38: note: expanded from macro 'DECLOP_MAKE_FOUR_COMPONENT'
+ 1490 |   static inline __HOST_DEVICE__ type make_##type(comp x, comp y, comp z, comp w) {                 \
+      |                                      ^           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+<scratch space>:34:1: note: expanded from here
+   34 | make_int4
+      | ^
+9 warnings and 1 error generated when compiling for gfx942.
+failed to execute:/opt/rocm/lib/llvm/bin/clang++  --offload-arch=gfx942  -O3 -c -gline-tables-only --cuda-device-only -std=c++17 -I/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src -I/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include -Rpass-analysis=kernel-resource-usage -o "/tmp/tmp7os52cr3/my_kernel.hsaco" -x hip /tmp/tmp7os52cr3/my_kernel.cc
+
+2026-12-29 07:06:56,772 INFO:Auto-tuning with 0.9 CPU utilizations, 5 CPUs available, 4 CPUs will be used
+2026-12-29 07:06:56,776 WARNING:Benchmark timeout is enforced in benchmark workers by running each benchmark call in a daemon sub-thread and waiting up to the configured timeout.
+2026-12-29 07:06:56,875 INFO:Auto-tuning with 0.9 CPU utilizations, 5 CPUs available, 4 CPUs will be used
+2026-12-29 07:06:56,879 WARNING:Benchmark timeout is enforced in benchmark workers by running each benchmark call in a daemon sub-thread and waiting up to the configured timeout.
+2026-12-29 07:06:56,985 INFO:Auto-tuning with 0.9 CPU utilizations, 5 CPUs available, 4 CPUs will be used
+2026-12-29 07:06:56,991 WARNING:Benchmark timeout is enforced in benchmark workers by running each benchmark call in a daemon sub-thread and waiting up to the configured timeout.
+2026-12-29 07:06:57,105 INFO:Auto-tuning with 0.9 CPU utilizations, 5 CPUs available, 4 CPUs will be used
+2026-12-29 07:06:57,111 WARNING:Benchmark timeout is enforced in benchmark workers by running each benchmark call in a daemon sub-thread and waiting up to the configured timeout.
+2026-12-29 07:06:57,229 INFO:Auto-tuning with 0.9 CPU utilizations, 5 CPUs available, 4 CPUs will be used
+2026-12-29 07:06:57,234 WARNING:Benchmark timeout is enforced in benchmark workers by running each benchmark call in a daemon sub-thread and waiting up to the configured timeout.
+2026-12-29 07:06:57,440 DEBUG:Compilation failed for config {'CHUNK': 1024, 'threads': 256} at index 8 with error: Check failed: (p) is false: 
+2026-12-29 07:06:59,939 DEBUG:Compilation failed for config {'CHUNK': 1024, 'threads': 128} at index 7 with error: #include <hip/hip_runtime.h>
+#include <tl_templates/hip/gemm.h>
+#include <tl_templates/hip/copy.h>
+#include <tl_templates/hip/reduce.h>
+#include <tl_templates/hip/scan.h>
+#include <tl_templates/hip/ldsm.h>
+#include <tl_templates/hip/threadblock_swizzle.h>
+#include <tl_templates/hip/debug.h>
+
+extern "C" __global__ void __launch_bounds__(128) dequantize_rowwise_kernel_kernel(half_t* __restrict__ output, float* __restrict__ state_x, signed char* __restrict__ x, int rows) {
+  signed char x_local[8];
+  half_t y_local[8];
+  float scale = (state_x[((int64_t)((int)blockIdx.x))] * 7.874016e-03f);
+  signed char broadcast_var = (signed char)0;
+  int2 condval;
+  if ((((int)threadIdx.x) < 64)) {
+    condval = *(int2*)(x + ((((int64_t)((int)blockIdx.x)) * (int64_t)512) + (((int64_t)((int)threadIdx.x)) * (int64_t)8)));
+  } else {
+    condval = make_int2(broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var);
+  }
+  *(int2*)(x_local + 0) = condval;
+  #pragma unroll
+  for (int i = 0; i < 8; ++i) {
+    y_local[i] = ((half_t)(((float)x_local[i]) * scale));
+  }
+  if (((int)threadIdx.x) < 64) {
+    *(uint4*)(output + ((((int64_t)((int)blockIdx.x)) * (int64_t)512) + (((int64_t)((int)threadIdx.x)) * (int64_t)8))) = *(uint4*)(y_local + 0);
+  }
+}
+
+
+Compilation error:
+In file included from /tmp/tmp4cyq6num/my_kernel.cc:2:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/gemm.h:3:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/common.h:4:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core.hpp:6:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/algorithm/cluster_descriptor.hpp:7:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/algorithm/coordinate_transform.hpp:7:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/container/multi_index.hpp:7:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/container/array.hpp:13:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/utility/functional.hpp:9:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/container/sequence.hpp:9:
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:46:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   46 | __host__ __device__ scales(Scale) -> scales<Scale>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:70:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   70 | __host__ __device__ plus() -> plus<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:94:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   94 | __host__ __device__ minus() -> minus<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:118:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  118 | __host__ __device__ multiplies() -> multiplies<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:349:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  349 | __host__ __device__ equal() -> equal<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:391:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  391 | __host__ __device__ less() -> less<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:415:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  415 | __host__ __device__ less_equal() -> less_equal<void, void>;
+      |                     ^
+In file included from /tmp/tmp4cyq6num/my_kernel.cc:2:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/gemm.h:3:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/common.h:4:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core.hpp:53:
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/tensor/sweep_tile.hpp:306:28: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  306 | CK_TILE_HOST_DEVICE_EXTERN tile_sweeper(const T&, const F&, U = {}) -> tile_sweeper<T, F, U>;
+      |                            ^
+In file included from /tmp/tmp4cyq6num/my_kernel.cc:2:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/gemm.h:3:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/common.h:4:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core.hpp:87:
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/utility/unary_element_function.hpp:52:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   52 | __host__ __device__ composes(Ts&&...) -> composes<remove_cvref_t<Ts>...>;
+      |                     ^
+/tmp/tmp4cyq6num/my_kernel.cc:19:15: error: no matching function for call to 'make_int2'
+   19 |     condval = make_int2(broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var);
+      |               ^~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_vector_types.h:1556:1: note: candidate function not viable: requires 2 arguments, but 8 were provided
+ 1556 | DECLOP_MAKE_TWO_COMPONENT(signed int, int2);
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_vector_types.h:1478:38: note: expanded from macro 'DECLOP_MAKE_TWO_COMPONENT'
+ 1478 |   static inline __HOST_DEVICE__ type make_##type(comp x, comp y) {                                 \
+      |                                      ^           ~~~~~~~~~~~~~~
+<scratch space>:32:1: note: expanded from here
+   32 | make_int2
+      | ^
+9 warnings and 1 error generated when compiling for gfx942.
+failed to execute:/opt/rocm/lib/llvm/bin/clang++  --offload-arch=gfx942  -O3 -c -gline-tables-only --cuda-device-only -std=c++17 -I/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src -I/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include -Rpass-analysis=kernel-resource-usage -o "/tmp/tmp4cyq6num/my_kernel.hsaco" -x hip /tmp/tmp4cyq6num/my_kernel.cc
+
+2026-12-29 07:06:59,978 DEBUG:Compilation failed for config {'CHUNK': 1024, 'threads': 64} at index 6 with error: #include <hip/hip_runtime.h>
+#include <tl_templates/hip/gemm.h>
+#include <tl_templates/hip/copy.h>
+#include <tl_templates/hip/reduce.h>
+#include <tl_templates/hip/scan.h>
+#include <tl_templates/hip/ldsm.h>
+#include <tl_templates/hip/threadblock_swizzle.h>
+#include <tl_templates/hip/debug.h>
+
+extern "C" __global__ void __launch_bounds__(64) dequantize_rowwise_kernel_kernel(half_t* __restrict__ output, float* __restrict__ state_x, signed char* __restrict__ x, int rows) {
+  signed char x_local[16];
+  half_t y_local[16];
+  float scale = (state_x[((int64_t)((int)blockIdx.x))] * 7.874016e-03f);
+  signed char broadcast_var = (signed char)0;
+  int4 condval;
+  if ((((int)threadIdx.x) < 32)) {
+    condval = *(int4*)(x + ((((int64_t)((int)blockIdx.x)) * (int64_t)512) + (((int64_t)((int)threadIdx.x)) * (int64_t)16)));
+  } else {
+    condval = make_int4(broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var);
+  }
+  *(int4*)(x_local + 0) = condval;
+  #pragma unroll
+  for (int i = 0; i < 16; ++i) {
+    y_local[i] = ((half_t)(((float)x_local[i]) * scale));
+  }
+  if (((int)threadIdx.x) < 32) {
+    #pragma unroll
+    for (int i_1 = 0; i_1 < 2; ++i_1) {
+      *(uint4*)(output + (((((int64_t)((int)blockIdx.x)) * (int64_t)512) + (((int64_t)((int)threadIdx.x)) * (int64_t)16)) + (((int64_t)i_1) * (int64_t)8))) = *(uint4*)(y_local + (i_1 * 8));
+    }
+  }
+}
+
+
+Compilation error:
+In file included from /tmp/tmprkdwaq18/my_kernel.cc:2:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/gemm.h:3:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/common.h:4:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core.hpp:6:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/algorithm/cluster_descriptor.hpp:7:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/algorithm/coordinate_transform.hpp:7:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/container/multi_index.hpp:7:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/container/array.hpp:13:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/utility/functional.hpp:9:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/container/sequence.hpp:9:
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:46:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   46 | __host__ __device__ scales(Scale) -> scales<Scale>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:70:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   70 | __host__ __device__ plus() -> plus<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:94:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   94 | __host__ __device__ minus() -> minus<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:118:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  118 | __host__ __device__ multiplies() -> multiplies<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:349:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  349 | __host__ __device__ equal() -> equal<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:391:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  391 | __host__ __device__ less() -> less<void, void>;
+      |                     ^
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/numeric/math.hpp:415:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  415 | __host__ __device__ less_equal() -> less_equal<void, void>;
+      |                     ^
+In file included from /tmp/tmprkdwaq18/my_kernel.cc:2:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/gemm.h:3:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/common.h:4:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core.hpp:53:
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/tensor/sweep_tile.hpp:306:28: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+  306 | CK_TILE_HOST_DEVICE_EXTERN tile_sweeper(const T&, const F&, U = {}) -> tile_sweeper<T, F, U>;
+      |                            ^
+In file included from /tmp/tmprkdwaq18/my_kernel.cc:2:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/gemm.h:3:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/common.h:4:
+In file included from /home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core.hpp:87:
+/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include/ck_tile/core/utility/unary_element_function.hpp:52:21: warning: use of CUDA/HIP target attributes on deduction guides is deprecated; they will be rejected in a future version of Clang [-Wdeprecated-attributes]
+   52 | __host__ __device__ composes(Ts&&...) -> composes<remove_cvref_t<Ts>...>;
+      |                     ^
+/tmp/tmprkdwaq18/my_kernel.cc:19:15: error: no matching function for call to 'make_int4'
+   19 |     condval = make_int4(broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var, broadcast_var);
+      |               ^~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_vector_types.h:1558:1: note: candidate function not viable: requires 4 arguments, but 16 were provided
+ 1558 | DECLOP_MAKE_FOUR_COMPONENT(signed int, int4);
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_vector_types.h:1490:38: note: expanded from macro 'DECLOP_MAKE_FOUR_COMPONENT'
+ 1490 |   static inline __HOST_DEVICE__ type make_##type(comp x, comp y, comp z, comp w) {                 \
+      |                                      ^           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+<scratch space>:34:1: note: expanded from here
+   34 | make_int4
+      | ^
+9 warnings and 1 error generated when compiling for gfx942.
+failed to execute:/opt/rocm/lib/llvm/bin/clang++  --offload-arch=gfx942  -O3 -c -gline-tables-only --cuda-device-only -std=c++17 -I/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/../src -I/home/ubuntu/tb/env/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include -Rpass-analysis=kernel-resource-usage -o "/tmp/tmprkdwaq18/my_kernel.hsaco" -x hip /tmp/tmprkdwaq18/my_kernel.cc
+
+2026-12-29 07:07:00,005 INFO:Auto-tuning with 0.9 CPU utilizations, 5 CPUs available, 4 CPUs will be used
+2026-12-29 07:07:00,007 WARNING:Benchmark timeout is enforced in benchmark workers by running each benchmark call in a daemon sub-thread and waiting up to the configured timeout.
+2026-12-29 07:07:00,086 INFO:Auto-tuning with 0.9 CPU utilizations, 5 CPUs available, 4 CPUs will be used
+2026-12-29 07:07:00,090 WARNING:Benchmark timeout is enforced in benchmark workers by running each benchmark call in a daemon sub-thread and waiting up to the configured timeout.
+2026-12-29 07:07:00,167 INFO:Auto-tuning with 0.9 CPU utilizations, 5 CPUs available, 4 CPUs will be used
+2026-12-29 07:07:00,172 WARNING:Benchmark timeout is enforced in benchmark workers by running each benchmark call in a daemon sub-thread and waiting up to the configured timeout.
+2026-12-29 07:07:00,271 INFO:Auto-tuning with 0.9 CPU utilizations, 5 CPUs available, 4 CPUs will be used
+2026-12-29 07:07:00,277 WARNING:Benchmark timeout is enforced in benchmark workers by running each benchmark call in a daemon sub-thread and waiting up to the configured timeout.
