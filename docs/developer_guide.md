@@ -426,25 +426,35 @@ The table records how the committed results were produced. The protocol of the c
 | | B200 | GH200 | MI300X |
 |---|---|---|---|
 | Device, `detect_arch()` | NVIDIA B200, sm_100, `blackwell` | NVIDIA GH200 480GB, sm_90, `hopper` | AMD Instinct MI300X, gfx942, `cdna3` |
-| Backends | PyTorch, Triton, cuTile, TileLang | PyTorch, Triton, cuTile, TileLang | PyTorch, Triton. cuTile and TileLang are not run |
+| Backends | PyTorch, Triton, cuTile, TileLang | PyTorch, Triton, cuTile, TileLang | PyTorch, Triton, TileLang (patched for XF32, see [below](#tilelang-on-mi300x)). cuTile is not run |
 | Summary CSVs | 45 default + 45 autotune, 2200 cases per mode | 45 + 45, 2200 cases per mode | 45 + 45, 2180 cases per mode: the 20 `matmul_fp32_fp16_fp8` / `fp8_e4m3fn` cases are unsupported, because the PyTorch ROCm reference rejects e4m3fn |
 | Timing | Proton, CUDA graph | Proton, CUDA graph | Proton/roctracer, eager (graph requested, `effective_use_cuda_graph = false`) |
 | Eviction before each launch | PyTorch/Triton/cuTile columns: a fixed 64 MB buffer (the timer before #257) for 41 operators; 2x L2, about 253 MB, for `cross_entropy`, `flash_decode`, `moe_topk_gating` (re-measured in #257) and `linear_self_attention` (#258). TileLang columns depend on the run date: 64 MB for 51 of the 90 files and 2x L2 for 6, judged from the timer in the commit that first holds the values; not recoverable for the other 33, which first appear in a squash merge | 120 MiB (2x 60 MiB L2) | 512 MiB (2x 256 MiB Infinity Cache) |
-| Final measurement (warmup / repeat) | not recorded; `config.yaml` at every result commit has 20 / 100 | 1 / 3 (`--warmup 1 --repeat 3`) | 20 / 100 (`config.yaml` at 005ab63b and 4d08985a) |
-| Software | PyTorch/Triton/cuTile columns from the paper campaign (`cuda-tile` 1.3.0); TileLang 0.1.11 | torch 2.10.0+cu130, Triton 3.6.0, `cuda-tile` 1.5.0 (pip `tileiras` 13.4.92), TileLang 0.1.11 | torch 2.10.0+rocm7.1, Triton 3.6.0, ROCm 7.14.0 |
-| Benchmark source | not recorded; the CSVs predate `tilebench/provenance.py` | c882fe50 for 89 CSVs, 3c5eccbf for `batched_matmul_autotune.csv` | 005ab63b default, 4d08985a autotune |
-| Raw logs | `archive/raw-logs-2026-09-18` (frozen) | `archive/tilebenchpp-2026-10` 66046918 | `archive/tilebenchpp-2026-10` 06a8ed00 (default), 8e991537 (autotune) |
+| Final measurement (warmup / repeat) | not recorded; `config.yaml` at every result commit has 20 / 100 | 1 / 3 (`--warmup 1 --repeat 3`) | PyTorch and Triton columns: 20 / 100 (`config.yaml` at 005ab63b and 4d08985a). TileLang columns: 1 / 3 (`--warmup 1 --repeat 3`) |
+| Software | PyTorch/Triton/cuTile columns from the paper campaign (`cuda-tile` 1.3.0); TileLang 0.1.11 | torch 2.10.0+cu130, Triton 3.6.0, `cuda-tile` 1.5.0 (pip `tileiras` 13.4.92), TileLang 0.1.11 | torch 2.10.0+rocm7.1, Triton 3.6.0, TileLang 0.1.11 with `patches/tilelang-0.1.11-rocm-xf32-mfma.patch`, ROCm 7.14.0 |
+| Benchmark source | not recorded; the CSVs predate `tilebench/provenance.py` | c882fe50 for 89 CSVs, 3c5eccbf for `batched_matmul_autotune.csv` | Triton: 005ab63b default, 4d08985a autotune. TileLang: 0b9ec79b to f291ea0d (only result CSVs differ between these commits); each run's provenance sidecar names its commit |
+| Raw logs | `archive/raw-logs-2026-09-18` (frozen) | `archive/tilebenchpp-2026-10` 66046918 | `archive/tilebenchpp-2026-10` 06a8ed00 (default), 8e991537 (autotune); TileLang f3bfe3fd |
 
 GH200 TileLang dispatch on Hopper:
 - Nine operators have a Blackwell TileLang path that accumulates in tensor memory (TMEM, tcgen05), which sm_90 cannot compile: `1d_conv`, `2d_conv`, `3d_conv`, `batched_matmul`, `block_sparse_attention`, `flash_attention`, `matmul_fp32_fp16_fp8`, `matmul_int8` and `streamk_matmul`.
 - Each of them branches at module level on `supports_tmem()`. Blackwell keeps the TMEM path. Hopper builds a fragment-accumulator body with the same kernel names and the same candidate list.
 - `dequantize_rowwise` sign-extends int8 explicitly on aarch64 hosts (`_EXPLICIT_INT8_SIGN_EXTENSION`), because plain `char` is unsigned there. This depends on the host CPU, not on the GPU.
 
+### TileLang on MI300X
+
+The TileLang columns were added on 2026-12-29 (branch `exp/mi300x-tilelang`), after the PyTorch and Triton columns, which they leave unchanged. All 2180 valid cases per mode were measured and verified.
+
+- **Baseline.** `speedup_tilelang` divides the frozen `torch_ms` by the new TileLang time. PyTorch was re-measured in the same runs only as a check: new / frozen has a median of 1.016 (default) and 1.021 (autotune).
+- **XF32.** The fp32 GEMMs use the XF32 matrix-core instruction, as Triton does. TileLang 0.1.11 does not support it without the patch. The provenance records the patch and the hashes of the patched files.
+- **CPU load.** Timing ran on CPU cores of its own. With every core busy, roctracer lost launches (50 of 300 measurements of one multi-kernel PyTorch case, so repeat 3 reported 1/3 or 2/3 of the time) or crashed; on separate cores it was 0 of 900.
+- **Skipped candidates.** Candidates of `matmul_fp32_fp16_fp8`, `flash_attention`, `matrix_transpose` and `linear_self_attention` that need more than 64 KB of LDS compile but fail at launch. In `dequantize_rowwise`, `CHUNK` 1024 with 64, 128 or 256 threads does not compile (`make_int4` / `make_int2` overload errors for the vectorized int8 load, and a layout check). All of them are skipped by the tuner's error handling.
+- **Tuning noise on very small kernels.** The tuned result is more than 10% slower than the default configuration in 203 of 2180 cases, 191 of them below 0.05 ms. TileLang's tuner times each candidate with torch events around the call (warmup 1, rep 3), and on MI300X that reads up to 6x the real time of kernels of a few microseconds, so the choice between candidates is noisy there. The rate is 2% for TileLang on GH200 and B200 and 3% for Triton on MI300X. More CPU cores or no other CPU load did not change it. The results are kept as measured.
+
 ### Common timing and autotune protocol
 
 - **Final measurement.**
   - In the current source, every operator's `config.yaml` sets warmup 1 / repeat 3 (iterations). The engine falls back to the same values (`tilebench.core.timer.DEFAULT_WARMUP`, `DEFAULT_REPEAT`) when a config omits them, and `--warmup` / `--repeat` override them.
-  - The committed results predate this default. GH200 ran 1 / 3 through `--warmup 1 --repeat 3`. MI300X ran with the config values of that time, 20 / 100, and the B200 result commits carry the same config values; see the table above.
+  - The committed results predate this default. GH200 ran 1 / 3 through `--warmup 1 --repeat 3`. MI300X ran PyTorch and Triton with the config values of that time, 20 / 100, and TileLang through `--warmup 1 --repeat 3`. The B200 result commits carry the same config values; see the table above.
   - Each run's provenance sidecar records its overrides (`run.overrides`, `host.argv`).
 - **Triton and TileLang autotune.** Every candidate is timed with `warmup=1, rep=3` (time budgets in ms). This covers all 103 `warmup`/`rep` settings in the operator sources. GH200 (since b7f69a24, included in c882fe50) and the MI300X autotune run (4d08985a) used this budget. The B200 autotune CSVs predate it. In the source on `main`, Triton uses its framework default (25 / 100 ms) in 27 operators, 3 / 10 in `kl_divergence` and `matmul_int8`, 5 / 20 in `softmax` and 1 / 3 in the remaining 15, and most TileLang operators use 20 / 100. This is inferred from the source, because B200 has no provenance.
 - **cuTile autotune.** `CutileAutotuner` wraps the native `ct.tune.exhaustive_search`, which exposes no warmup/rep setting.
@@ -491,24 +501,24 @@ On the native Trainium stack the engine resolves the key `trn2` (`neuron_native.
 | | B200 | GH200 | MI300X |
 |---|---|---|---|
 | Profiler | Nsight Compute | Nsight Compute 2025.4.0, `--set full` | ROCm Compute Profiler 3.7.0 (13 counter passes + roofline) and a separate PC-sampling pass |
-| Coverage | 220 reports: Triton 110, cuTile 110 (no TileLang) | 330 reports: Triton 110, cuTile 110, TileLang 110 | 109 Triton pairs, every valid pair; `matmul_fp32_fp16_fp8` / `fp8_e4m3fn` excluded |
-| `bcui2/NCU_report` folder | `NVIDIA_B200/` (layout commit 7316fd6c) | `NVIDIA_GH200/`, revision 7cb81050 | `AMD_MI300X/`, revision 645591bb |
-| Profiling source | not recorded | Triton/cuTile 638ea849; TileLang d6ddb622; Triton `bitonic_sort` fp16/fp32 5610f18f | 101 pairs 5b82f8af; 8 replaced pairs 124fdc94 |
-| Metadata archive | `archive/raw-logs-2026-09-18` 186c6caf (`outputs/profiling/B200/`) | `archive/tilebenchpp-2026-10` f71f7651, 3df90a5f | `archive/tilebenchpp-2026-10` 94e05ffe, 63748286 |
+| Coverage | 220 reports: Triton 110, cuTile 110 (no TileLang) | 330 reports: Triton 110, cuTile 110, TileLang 110 | 218 pairs: Triton 109, TileLang 109, every valid pair; `matmul_fp32_fp16_fp8` / `fp8_e4m3fn` excluded |
+| `bcui2/NCU_report` folder | `NVIDIA_B200/` (layout commit 7316fd6c) | `NVIDIA_GH200/`, revision 7cb81050 | `AMD_MI300X/`: Triton revision 645591bb, TileLang 6adf2f7b |
+| Profiling source | not recorded | Triton/cuTile 638ea849; TileLang d6ddb622; Triton `bitonic_sort` fp16/fp32 5610f18f | Triton: 101 pairs 5b82f8af, 8 replaced pairs 124fdc94. TileLang: ffe78fff, f291ea0d, ab2236d7 (same code) |
+| Metadata archive | `archive/raw-logs-2026-09-18` 186c6caf (`outputs/profiling/B200/`) | `archive/tilebenchpp-2026-10` f71f7651, 3df90a5f | `archive/tilebenchpp-2026-10` 94e05ffe, 63748286; TileLang f3bfe3fd |
 
-Dataset revision 7cb81050 holds the current reports of all three folders. For GH200 and MI300X, the authoritative per-report record is `outputs/profiling/<gpu>/{ncu_sweep,rocprof_compute_sweep}/PROVENANCE.md` and `report_manifest.json` on the archive branch. It lists sources, HF commits, content hashes and the superseded versions of replaced reports.
+Dataset revision 6adf2f7b holds the current reports of all three folders. For GH200 and MI300X, the authoritative per-report record is `outputs/profiling/<gpu>/{ncu_sweep,rocprof_compute_sweep}/PROVENANCE.md` and `report_manifest.json` on the archive branch (`PROVENANCE_tilelang.md` and `report_manifest_tilelang.json` for TileLang on MI300X). It lists sources, HF commits, content hashes and the superseded versions of replaced reports.
 
 ### Reading the results across GPUs
 
-- **B200 `tilelang_ms` is direct.** The committed TileLang columns contain unscaled runtimes. A TileLang-only merge preserves the frozen PyTorch/Triton/cuTile columns and writes the measured TileLang time without torch drift scaling. Its CSV `speedup_tilelang` uses the saved `torch_ms` baseline divided by that direct time; the raw JSON instead records the new run's PyTorch timing and speedup. Separate runs may have different timing conditions. On GH200 all four backends were measured in the same run.
+- **B200 `tilelang_ms` is direct.** The committed TileLang columns contain unscaled runtimes. A TileLang-only merge preserves the frozen PyTorch/Triton/cuTile columns and writes the measured TileLang time without torch drift scaling. Its CSV `speedup_tilelang` uses the saved `torch_ms` baseline divided by that direct time; the raw JSON instead records the new run's PyTorch timing and speedup. Separate runs may have different timing conditions. The same holds for MI300X. On GH200 all four backends were measured in the same run.
 - **Read CSV columns by name, not by position.** The orders differ:
   - B200: the frozen 8 columns followed by `tilelang_ms`, `speedup_tilelang`.
   - GH200: the runner's 10-column order.
-  - MI300X: 5 columns.
+  - MI300X: 5 columns followed by `tilelang_ms`, `speedup_tilelang`.
 - **Line endings.** All GH200 and MI300X CSVs, and 56 of the 90 B200 CSVs, use CRLF.
 - **One dtype label differs.** `results/B200/csv/kl_divergence_default.csv` labels its dtype `float32`; every other CSV uses `fp32`. Normalize the label on read and do not edit the CSV.
 - **Peak metadata exists only for B200** (and Trainium2). Roofline and percentage-of-peak metrics are unavailable for GH200 and MI300X until a measured `<gpu>.json` is added.
-- **Timing modes differ.** The final-measurement repeat count differs between campaigns, and MI300X is timed eagerly while the NVIDIA GPUs replay CUDA graphs. State both whenever latencies are compared across GPUs.
+- **Timing modes differ.** The final-measurement repeat count differs between campaigns and, on MI300X, between backends (Triton 20 / 100, TileLang 1 / 3), and MI300X is timed eagerly while the NVIDIA GPUs replay CUDA graphs. State both whenever latencies are compared across GPUs.
 
 ### Trn2 (NKI) results
 
