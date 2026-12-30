@@ -483,12 +483,13 @@ Before 124fdc94 the CDNA3 path returned the fallback unconditionally. The six MI
 
 ### bitonic_sort pad block
 
-- `pad_kernel` is not tuned. Both the default and the autotune path launch it with a fixed `_PAD_BLOCK = 1024`.
+- `pad_kernel` is not tuned. In Triton and TileLang, the default and the autotune path both launch it with a fixed `_PAD_BLOCK = 1024` (TileLang also `_PAD_THREADS = 128`).
 - Only `bitonic_step_kernel` reads `_DEFAULT_CONFIG`, so a replayed autotune winner changes only the step kernel.
-- Before this fix (5610f18f on GH200, 124fdc94 on MI300X), the replay also changed the pad launch:
+- Before the Triton fix (5610f18f on GH200, 124fdc94 on MI300X), the replay also changed the pad launch:
   - GH200 fp32: BLOCK 512.
   - MI300X fp16/fp32: BLOCK 2048/4096.
 - The four affected Triton reports were re-profiled and replaced. The formal CSVs were unaffected: the default and autotune launch sequences did not change.
+- TileLang had the same defect until 14cc4bc6 (MI300X fp16: BLOCK 512, 256 threads; fp32: BLOCK 4096, 256 threads). The two MI300X TileLang reports were re-profiled and replaced; the MI300X CSVs are unaffected for the same reason. No other GPU's TileLang report was re-profiled.
 
 ### 2d_conv tolerance
 
@@ -502,11 +503,11 @@ On the native Trainium stack the engine resolves the key `trn2` (`neuron_native.
 |---|---|---|---|
 | Profiler | Nsight Compute | Nsight Compute 2025.4.0, `--set full` | ROCm Compute Profiler 3.7.0 (13 counter passes + roofline) and a separate PC-sampling pass |
 | Coverage | 220 reports: Triton 110, cuTile 110 (no TileLang) | 330 reports: Triton 110, cuTile 110, TileLang 110 | 218 pairs: Triton 109, TileLang 109, every valid pair; `matmul_fp32_fp16_fp8` / `fp8_e4m3fn` excluded |
-| `bcui2/NCU_report` folder | `NVIDIA_B200/` (layout commit 7316fd6c) | `NVIDIA_GH200/`, revision 7cb81050 | `AMD_MI300X/`: Triton revision 645591bb, TileLang 6adf2f7b |
-| Profiling source | not recorded | Triton/cuTile 638ea849; TileLang d6ddb622; Triton `bitonic_sort` fp16/fp32 5610f18f | Triton: 101 pairs 5b82f8af, 8 replaced pairs 124fdc94. TileLang: ffe78fff, f291ea0d, ab2236d7 (same code) |
-| Metadata archive | `archive/raw-logs-2026-09-18` 186c6caf (`outputs/profiling/B200/`) | `archive/tilebenchpp-2026-10` f71f7651, 3df90a5f | `archive/tilebenchpp-2026-10` 94e05ffe, 63748286; TileLang f3bfe3fd |
+| `bcui2/NCU_report` folder | `NVIDIA_B200/` (layout commit 7316fd6c) | `NVIDIA_GH200/`, revision 7cb81050 | `AMD_MI300X/`: Triton revision 645591bb, TileLang 6adf2f7b, `bitonic_sort` fp16/fp32 cdde0e7d |
+| Profiling source | not recorded | Triton/cuTile 638ea849; TileLang d6ddb622; Triton `bitonic_sort` fp16/fp32 5610f18f | Triton: 101 pairs 5b82f8af, 8 replaced pairs 124fdc94. TileLang: ffe78fff, f291ea0d, ab2236d7 (same code), `bitonic_sort` fp16/fp32 14cc4bc6 |
+| Metadata archive | `archive/raw-logs-2026-09-18` 186c6caf (`outputs/profiling/B200/`) | `archive/tilebenchpp-2026-10` f71f7651, 3df90a5f | `archive/tilebenchpp-2026-10` 94e05ffe, 63748286; TileLang f3bfe3fd, 09efff2d |
 
-Dataset revision 6adf2f7b holds the current reports of all three folders. For GH200 and MI300X, the authoritative per-report record is `outputs/profiling/<gpu>/{ncu_sweep,rocprof_compute_sweep}/PROVENANCE.md` and `report_manifest.json` on the archive branch (`PROVENANCE_tilelang.md` and `report_manifest_tilelang.json` for TileLang on MI300X). It lists sources, HF commits, content hashes and the superseded versions of replaced reports.
+Dataset revision cdde0e7d holds the current reports of all three folders. For GH200 and MI300X, the authoritative per-report record is `outputs/profiling/<gpu>/{ncu_sweep,rocprof_compute_sweep}/PROVENANCE.md` and `report_manifest.json` on the archive branch (`PROVENANCE_tilelang.md` and `report_manifest_tilelang.json` for TileLang on MI300X). It lists sources, HF commits, content hashes and the superseded versions of replaced reports.
 
 ### Reading the results across GPUs
 
