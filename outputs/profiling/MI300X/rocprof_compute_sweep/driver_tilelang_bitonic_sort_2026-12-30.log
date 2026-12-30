@@ -1,0 +1,60 @@
+### first run: both pairs (the fp16 capture of this run was not published, see PROVENANCE_tilelang.md)
+2026-12-30T05:19:46Z
+14cc4bc61bb295624b9d6b987c6b98a75ad868e8
+dirty: 0
+== counts
+/opt/amdgpu/share/libdrm/amdgpu.ids: No such file or directory
+/home/ubuntu/tb/env/lib/python3.12/site-packages/torch/profiler/profiler.py:217: UserWarning: Warning: Profiler clears events at the end of each cycle.Only events from the current cycle will be reported.To keep events across cycles, set acc_events=True.
+  _warn_once(
+2026-12-30 05:19:54,086 WARNING:Tunable parameters ['BLOCK', 'threads'] already provided during auto-tuning. Skipping compilation and using direct JIT
+[W1230 05:19:54.261968496 collection.cpp:1148] Warning: ROCTracer produced duplicate flow start: 2 (function operator())
+2026-12-30 05:19:54,168 WARNING:Tunable parameters ['BLOCK', 'threads'] already provided during auto-tuning. Skipping compilation and using direct JIT
+
+================================================================================
+Ops where impl.run() launches >1 kernel per call
+================================================================================
+op                             dtype        max_kernels_per_call
+bitonic_sort                   fp16                          301
+bitonic_sort                   fp32                          301
+radix_sort                     int32                          80
+top_k_selection                fp32                           10
+linear_self_attention          fp32                            5
+batch_normalization            bf16                            3
+batch_normalization            fp16                            3
+batch_normalization            fp32                            3
+destindex                      bf16                            2
+destindex                      fp16                            2
+destindex                      fp32                            2
+destindex                      int8                            2
+histogramming                  int32                           2
+streamk_matmul                 bf16                            2
+streamk_matmul                 fp16                            2
+streamk_matmul                 fp32                            2
+
+Total ops with multi-kernel launches: 16
+
+Skipped (no autotune result on this GPU): 2
+  matmul_fp32_fp16_fp8/fp8_e4m3fn/tilelang
+  matmul_fp32_fp16_fp8/fp8_e4m3fn/triton
+== sweep
+rocprof-compute 3.7.0 (release) (418cd5f), ROCm 7.14.0; 2 valid pairs, 0 excluded
+[1/2] bitonic_sort/fp16: profiling 301 launches
+    -> ok  (captured 301/301, source/ISA=True, 244.4s)
+[2/2] bitonic_sort/fp32: profiling 301 launches
+    -> ok  (captured 301/301, source/ISA=True, 238.8s)
+
+=== coverage: 109/109 valid pairs ok, 0 failed, 0 not yet profiled, 1 excluded === complete=True
+exit 0
+2026-12-30T05:27:58Z
+
+### second run: fp16, published
+2026-12-30T05:29:46Z
+14cc4bc61bb295624b9d6b987c6b98a75ad868e8
+dirty: 0
+rocprof-compute 3.7.0 (release) (418cd5f), ROCm 7.14.0; 1 valid pairs, 0 excluded
+[1/1] bitonic_sort/fp16: profiling 301 launches
+    -> ok  (captured 301/301, source/ISA=True, 237.9s)
+
+=== coverage: 109/109 valid pairs ok, 0 failed, 0 not yet profiled, 1 excluded === complete=True
+exit 0
+2026-12-30T05:33:45Z

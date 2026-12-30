@@ -1,12 +1,13 @@
 {
  "hf_dataset": "bcui2/NCU_report",
  "hf_folder": "AMD_MI300X",
- "hf_revision": "6adf2f7b56c1274cab2733a6a12616f2c0ebafef",
+ "hf_revision": "cdde0e7d5f4d4d9734682e7f67b351ce802ecc74",
  "hf_commits": [
-  "6adf2f7b56c1274cab2733a6a12616f2c0ebafef"
+  "6adf2f7b56c1274cab2733a6a12616f2c0ebafef",
+  "cdde0e7d5f4d4d9734682e7f67b351ce802ecc74"
  ],
  "tree_sha256_definition": "sha256 of the lines '<sha256>  <path relative to the pair>\\n', sorted by path",
- "profiling_source_note": "the commits differ only in results/MI300X/csv",
+ "profiling_source_note": "the commits of the original sweep differ only in results/MI300X/csv; 14cc4bc6 (the 2 replaced bitonic_sort pairs) also fixes the bitonic_sort pad config (code, test, docs)",
  "profiler": {
   "rocm_version": "7.14.0",
   "rocprof_compute_version": "3.7.0 (release)",
@@ -561,16 +562,25 @@
     "threads": 256
    },
    "launches": 301,
-   "profiling_source": "f291ea0d895dcae5a26358ed695b0b807b2a925b",
-   "started_utc": "2026-12-29T08:14:50+00:00",
+   "profiling_source": "14cc4bc61bb295624b9d6b987c6b98a75ad868e8",
+   "started_utc": "2026-12-30T05:29:47+00:00",
    "files": 61,
-   "bytes": 98125619,
-   "tree_sha256": "a72c92fa9593558f1d195491a1f00ee1992740abaf27130443a4208beb201f69",
-   "capture_sha256": "8f12657c33a5d46910104b5ebf4804fad4d565ee5f1f21b67a7e504253c723d2",
+   "bytes": 97964107,
+   "tree_sha256": "dc24fbac4b0300f0078a39f6bd19ba6f8ea8128d96624e100e15e26a275fdb22",
+   "capture_sha256": "697d686ee4246eba44a2abf467644e3b3eff925f880df90a4892f4eec9fbf416",
    "hf_path": "AMD_MI300X/bitonic_sort/tilelang_fp16",
    "hf_uploaded_in": [
-    "6adf2f7b56c1274cab2733a6a12616f2c0ebafef"
-   ]
+    "cdde0e7d5f4d4d9734682e7f67b351ce802ecc74"
+   ],
+   "supersedes": {
+    "profiling_source": "f291ea0d895dcae5a26358ed695b0b807b2a925b",
+    "started_utc": "2026-12-29T08:14:50+00:00",
+    "tree_sha256": "a72c92fa9593558f1d195491a1f00ee1992740abaf27130443a4208beb201f69",
+    "files": 61,
+    "bytes": 98125619,
+    "hf_revision": "6adf2f7b56c1274cab2733a6a12616f2c0ebafef",
+    "reason": "the untuned pad_kernel read _DEFAULT_CONFIG, so the replayed winner (BLOCK 512, threads 256) also changed the pad launch; the benchmark pads with BLOCK 1024, threads 128. The other 300 launches were already exact"
+   }
   },
   {
    "pair": "bitonic_sort/tilelang_fp32",
@@ -585,16 +595,25 @@
     "threads": 256
    },
    "launches": 301,
-   "profiling_source": "f291ea0d895dcae5a26358ed695b0b807b2a925b",
-   "started_utc": "2026-12-29T08:18:07+00:00",
+   "profiling_source": "14cc4bc61bb295624b9d6b987c6b98a75ad868e8",
+   "started_utc": "2026-12-30T05:24:00+00:00",
    "files": 61,
-   "bytes": 110351508,
-   "tree_sha256": "6558149e1ce0c6812082c26772d3c1c8e3c29703bf52b0e168ffe73cd7efb4d5",
-   "capture_sha256": "2932bb2c85122e34d0473c8b20f49e3324b341ded6f205cd69fafda1efd10ee0",
+   "bytes": 109268099,
+   "tree_sha256": "3536216545a87a399586e85a4f2aa9cbb62fa691c6697a11cedd796453aa04fd",
+   "capture_sha256": "314f92d6ace762a9d50bc4c204295c37e0a641714635839cf9443c21dc40ecac",
    "hf_path": "AMD_MI300X/bitonic_sort/tilelang_fp32",
    "hf_uploaded_in": [
-    "6adf2f7b56c1274cab2733a6a12616f2c0ebafef"
-   ]
+    "cdde0e7d5f4d4d9734682e7f67b351ce802ecc74"
+   ],
+   "supersedes": {
+    "profiling_source": "f291ea0d895dcae5a26358ed695b0b807b2a925b",
+    "started_utc": "2026-12-29T08:18:07+00:00",
+    "tree_sha256": "6558149e1ce0c6812082c26772d3c1c8e3c29703bf52b0e168ffe73cd7efb4d5",
+    "files": 61,
+    "bytes": 110351508,
+    "hf_revision": "6adf2f7b56c1274cab2733a6a12616f2c0ebafef",
+    "reason": "the untuned pad_kernel read _DEFAULT_CONFIG, so the replayed winner (BLOCK 4096, threads 256) also changed the pad launch; the benchmark pads with BLOCK 1024, threads 128. The other 300 launches were already exact"
+   }
   },
   {
    "pair": "block_sparse_attention/tilelang_fp16",
@@ -2923,5 +2942,6 @@
     "6adf2f7b56c1274cab2733a6a12616f2c0ebafef"
    ]
   }
- ]
+ ],
+ "replaced_pairs": 2
 }

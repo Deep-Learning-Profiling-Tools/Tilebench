@@ -1,0 +1,55 @@
+Launch audit: config and generated kernel source (sha256, 16 digits) of all 301 launches of one impl.run(), n = 10000000.
+bench = autotune path restricted to the logged winner; replay = winner replayed as in the profiling harness. old = b6827af2, new = 14cc4bc6.
+  fp16 old_bench  launches=301 sorted_correctly=True pad={'BLOCK': 1024, 'threads': 128} 3855d262c1c31bae step={'BLOCK': 512, 'threads': 256} b8d301b269936a9f launches that differ from old_bench=[]
+  fp16 old_replay launches=301 sorted_correctly=True pad={'BLOCK': 512, 'threads': 256} 606664cd415633de step={'BLOCK': 512, 'threads': 256} b8d301b269936a9f launches that differ from old_bench=[0]
+  fp16 new_bench  launches=301 sorted_correctly=True pad={'BLOCK': 1024, 'threads': 128} 3855d262c1c31bae step={'BLOCK': 512, 'threads': 256} b8d301b269936a9f launches that differ from old_bench=[]
+  fp16 new_replay launches=301 sorted_correctly=True pad={'BLOCK': 1024, 'threads': 128} 3855d262c1c31bae step={'BLOCK': 512, 'threads': 256} b8d301b269936a9f launches that differ from old_bench=[]
+  fp32 old_bench  launches=301 sorted_correctly=True pad={'BLOCK': 1024, 'threads': 128} c8cf6bd52fdc9f14 step={'BLOCK': 4096, 'threads': 256} 42419d2f4ce95be7 launches that differ from old_bench=[]
+  fp32 old_replay launches=301 sorted_correctly=True pad={'BLOCK': 4096, 'threads': 256} a6617334c25c3353 step={'BLOCK': 4096, 'threads': 256} 42419d2f4ce95be7 launches that differ from old_bench=[0]
+  fp32 new_bench  launches=301 sorted_correctly=True pad={'BLOCK': 1024, 'threads': 128} c8cf6bd52fdc9f14 step={'BLOCK': 4096, 'threads': 256} 42419d2f4ce95be7 launches that differ from old_bench=[]
+  fp32 new_replay launches=301 sorted_correctly=True pad={'BLOCK': 1024, 'threads': 128} c8cf6bd52fdc9f14 step={'BLOCK': 4096, 'threads': 256} 42419d2f4ce95be7 launches that differ from old_bench=[]
+
+New reports vs superseded reports (every dispatch of all 13 counter passes; geometry as (kernel, grid work-items, workgroup, LDS, scratch, VGPR, SGPR, ns)):
+fp16 {
+ "same 13 passes": true,
+ "names": true,
+ "pad 16384 workgroups x 128, LDS 0": true,
+ "steps 32768 x 256, LDS 0": true,
+ "steps identical to old (geometry, scratch, registers)": true
+}
+  old pad ('pad_kernel_kernel', 8388608, 256, 0, 0, 8, 16, 21970)
+  new pad ('pad_kernel_kernel', 2097152, 128, 0, 0, 8, 16, 22251)
+  total ms per pass, old [8.9, 8.9, 8.9, 9.0, 9.0, 8.9, 8.9, 9.0, 9.0, 8.9, 8.9, 9.0, 9.0] new [9.0, 9.2, 9.1, 9.3, 9.3, 9.2, 9.0, 9.0, 9.0, 9.1, 9.1, 9.2, 9.0]
+  pad share of time 0.246% -> 0.253%
+  capture fields that differ: ['analysis', 'pc_sampling_summary'] ok True None
+  pc {'method': 'stochastic', 'samples_total': 6187, 'samples_operator': 6037, 'samples_per_kernel': {'pad_kernel_kernel': 17, 'main_kernel': 6020}, 'samples_with_isa': 6037, 'samples_with_source_line': 6037}
+  same file set: True 61
+  sysinfo differences: {'cpu_memory': ('226430328', '226430324'), 'hostname': ('2eb63188dcb0', '3860a41cf858'), 'timestamp': ('Tue Dec 29 08:14:53 2026 (UTC)', 'Wed Dec 30 05:29:52 2026 (UTC)')}
+fp32 {
+ "same 13 passes": true,
+ "names": true,
+ "pad 16384 workgroups x 128, LDS 0": true,
+ "steps 4096 x 256, LDS 0": true,
+ "steps identical to old (geometry, scratch, registers)": true
+}
+  old pad ('pad_kernel_kernel', 1048576, 256, 0, 0, 16, 16, 37365)
+  new pad ('pad_kernel_kernel', 2097152, 128, 0, 0, 12, 16, 43298)
+  total ms per pass, old [17.4, 17.4, 17.4, 17.4, 17.4, 17.2, 17.3, 17.4, 17.4, 17.4, 17.4, 17.4, 17.4] new [17.6, 17.8, 18.0, 18.1, 18.0, 18.2, 17.8, 17.5, 17.7, 17.7, 17.7, 17.5, 17.5]
+  pad share of time 0.206% -> 0.249%
+  capture fields that differ: ['analysis', 'pc_sampling_summary'] ok True None
+  pc {'method': 'stochastic', 'samples_total': 14589, 'samples_operator': 14397, 'samples_per_kernel': {'pad_kernel_kernel': 26, 'main_kernel': 14371}, 'samples_with_isa': 14397, 'samples_with_source_line': 14397}
+  same file set: True 61
+  sysinfo differences: {'cpu_memory': ('226430328', '226430324'), 'hostname': ('2eb63188dcb0', 'b4720cefcb2b'), 'timestamp': ('Tue Dec 29 08:18:10 2026 (UTC)', 'Wed Dec 30 05:24:05 2026 (UTC)')}
+
+PC-sampling pass, fp16: samples and GPU busy time
+  superseded report 5436, 9.2 ms
+  first capture of 2026-12-30 (not published) 9495, 13.8 ms
+  repeat of the pass alone: 6139, 10.1 ms
+  repeat of the pass alone: 6285, 10.2 ms
+  repeat of the pass alone: 6299, 10.2 ms
+  repeat of the pass alone: 6226, 10.3 ms
+  repeat of the pass alone: 7368, 11.1 ms
+  published capture 6187, 10.2 ms
+
+Hugging Face, all 22144 files before (6adf2f7b) and after (cdde0e7d): 0 missing, 0 extra; changed: 64 files in the 2 pair folders, sweep_log.json, coverage_tilelang.json.
+Sweep log: 218 entries, only the 2 bitonic_sort TileLang entries changed. coverage.json unchanged; coverage_tilelang 109/109.
