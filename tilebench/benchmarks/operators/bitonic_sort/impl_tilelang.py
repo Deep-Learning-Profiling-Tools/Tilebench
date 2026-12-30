@@ -6,6 +6,12 @@ from tilelang.math import next_power_of_2
 
 
 _DEFAULT_CONFIG = {"BLOCK": 1024, "threads": 128}
+
+# pad_kernel is not tuned: both paths launch it with this fixed block and
+# thread count, so a winner replayed into _DEFAULT_CONFIG changes only
+# bitonic_step_kernel.
+_PAD_BLOCK = 1024
+_PAD_THREADS = 128
 _last_autotune_config: dict = {}
 
 
@@ -72,11 +78,10 @@ def run(data: torch.Tensor, N: int,
     M = next_power_of_2(N)
     work = torch.empty((M,), device=data.device, dtype=data.dtype)
 
-    cfg = dict(_DEFAULT_CONFIG)
     pad_kernel(
         data, work, dtype,
-        BLOCK=cfg["BLOCK"],
-        threads=cfg["threads"],
+        BLOCK=_PAD_BLOCK,
+        threads=_PAD_THREADS,
     )
 
     if autotune:
@@ -86,6 +91,7 @@ def run(data: torch.Tensor, N: int,
         _last_autotune_config.update(dict(kernel.config or {}))
     else:
         _last_autotune_config.clear()
+        cfg = _DEFAULT_CONFIG
         kernel = bitonic_step_kernel(
             M, dtype,
             BLOCK=cfg["BLOCK"],
